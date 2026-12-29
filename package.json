@@ -1,0 +1,9 @@
+{
+  "name": "business-website",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dar & Saffron — Zero-build luxury static storefront for Cloudflare Workers Static Assets & GitHub Pages",
+  "scripts": {
+    "build": "echo \"Static site ready — no build step required\""
+  }
+}

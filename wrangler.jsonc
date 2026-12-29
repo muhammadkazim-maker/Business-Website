@@ -1,6 +1,6 @@
 {
   // Cloudflare Workers Static Assets configuration
-  "name": "dar-and-saffron",
+  "name": "business-website",
   "compatibility_date": "2026-12-29",
   "assets": {
     "directory": ".",
