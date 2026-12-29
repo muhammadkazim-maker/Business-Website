@@ -79,24 +79,28 @@ window.DSUI = (function () {
     const brand = Store().getBrand();
     const s = Store().state;
     const summary = Store().getCartSummary();
-    const announcement = s.announcementOverride || T('announcement');
-    const ctry = Store().getCountries()[s.country] || Store().getCountries().PK;
     const seg0 = route?.segments?.[0] || '';
     const seg1 = route?.segments?.[1] || '';
     const navItems = window.DSConfig.navItems || [];
 
     return `
-      <div class="announcement">${esc(announcement)}</div>
-      <div class="mfc-header-wrap" id="siteHeader">
+      <header class="mfc-header-wrap" id="siteHeader">
         <div class="container">
-          <div class="header-top-row">
+          <div class="header-single-row">
             <a href="#/" class="header-logo-link" aria-label="${esc(brand.name)} — ${esc(brand.tagline)}">
               <img class="header-logo-img" src="${esc(brand.logo)}" alt="${esc(brand.name)}" fetchpriority="high" decoding="async" />
             </a>
+
+            <div class="mfc-floating-nav-wrap">
+              <nav class="mfc-floating-nav" aria-label="Primary navigation">
+                ${navItems.map((item) => {
+                  const isActive = item.match === '' ? seg0 === '' : (seg0 === 'shop' && seg1 === item.match);
+                  return `<a href="${item.href}" class="mfc-nav-link${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>${esc(T(`nav.${item.key}`, item.label))}</a>`;
+                }).join('')}
+              </nav>
+            </div>
+
             <div class="header-utils">
-              <button type="button" class="locale-btn" id="openLocaleBtn" aria-label="Region, language and currency">
-                ${I().get('globe', 13)} ${esc(ctry?.code || 'PK')} · ${esc((s.lang || 'en').toUpperCase())} · ${esc(s.currency || 'PKR')}
-              </button>
               <button type="button" class="icon-action" id="openSearchBtn" aria-label="${esc(T('bottom.search'))}">${I().get('search', 18)}</button>
               <a href="#/account?tab=wishlist" class="icon-action desktop-only" aria-label="${esc(T('nav.wishlist'))}">
                 ${I().get('heart', 18)}
@@ -110,17 +114,8 @@ window.DSUI = (function () {
               <button type="button" class="icon-action mobile-only" id="openMobileMenuBtn" aria-label="Menu">${I().get('menu', 20)}</button>
             </div>
           </div>
-
-          <div class="mfc-floating-nav-wrap">
-            <nav class="mfc-floating-nav" aria-label="Primary navigation">
-              ${navItems.map((item) => {
-                const isActive = item.match === '' ? seg0 === '' : (seg0 === 'shop' && seg1 === item.match);
-                return `<a href="${item.href}" class="mfc-nav-link${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>${esc(T(`nav.${item.key}`, item.label))}</a>`;
-              }).join('')}
-            </nav>
-          </div>
         </div>
-      </div>`;
+      </header>`;
   }
 
   function renderFooter() {

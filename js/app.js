@@ -87,8 +87,13 @@ window.DSApp = (function () {
     if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: 0.06 });
-    els.forEach((e) => io.observe(e));
+    }, { threshold: 0.05 });
+    els.forEach((e) => {
+      io.observe(e);
+      if (e.getBoundingClientRect().top < window.innerHeight * 1.1) e.classList.add('in');
+    });
+    // Safe fallback so fast scrolls never leave elements invisible
+    setTimeout(() => els.forEach((e) => e.classList.add('in')), 1200);
   }
 
   function syncHeaderScroll() {
@@ -111,7 +116,7 @@ window.DSApp = (function () {
         <div style="background:#FFFFFF;padding:5px 10px;border-radius:10px;display:inline-flex;">
           <img src="${UI.esc(brand.logo)}" alt="${UI.esc(brand.name)}" style="height:34px;width:auto;object-fit:contain;" />
         </div>
-        <button type="button" class="icon-action" style="color:#FFFFFF;" data-close-overlay aria-label="Close">${I.get('x', 24)}</button>
+        <button type="button" class="icon-action" style="color:#FFFFFF;background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.3);" data-close-overlay aria-label="Close">${I.get('x', 22)}</button>
       </div>
       <nav style="display:flex;flex-direction:column;gap:2px;">
         ${navItems.map((item) => `<a href="${item.href}" data-close-overlay>${UI.esc(T(`nav.${item.key}`, item.label))}</a>`).join('')}
@@ -119,9 +124,7 @@ window.DSApp = (function () {
         <a href="#/gift-builder" data-close-overlay>${UI.esc(T('nav.giftBuilder'))}</a>
         <a href="#/account" data-close-overlay>${UI.esc(T('nav.account'))}</a>
         <a href="#/admin" data-close-overlay>${UI.esc(T('nav.admin'))}</a>
-      </nav>
-      <button type="button" class="btn btn-gold" id="mobLocaleBtn">${I.get('globe', 16)} ${UI.esc(Store.state.country)} · ${UI.esc(Store.state.lang.toUpperCase())} · ${UI.esc(Store.state.currency)}</button>`;
-    el.querySelector('#mobLocaleBtn')?.addEventListener('click', () => { closeOverlays(); UI.renderLocaleModal(); });
+      </nav>`;
   }
 
   function renderBottomBar(path) {
@@ -161,6 +164,9 @@ window.DSApp = (function () {
       const first = route.segments[0] || '';
       const isHome = first === '';
 
+      document.body.classList.toggle('is-home', isHome);
+      document.body.classList.toggle('is-inner', !isHome);
+
       document.getElementById('headerHost').innerHTML = UI.renderHeader(route);
       document.getElementById('footerHost').innerHTML = UI.renderFooter();
 
@@ -185,7 +191,6 @@ window.DSApp = (function () {
 
       document.getElementById('openCartBtn')?.addEventListener('click', openCart);
       document.getElementById('openSearchBtn')?.addEventListener('click', openSearch);
-      document.getElementById('openLocaleBtn')?.addEventListener('click', UI.renderLocaleModal);
       document.getElementById('openMobileMenuBtn')?.addEventListener('click', () => {
         renderMobileMenu();
         document.getElementById('mobileMenu')?.classList.add('open');
@@ -215,6 +220,9 @@ window.DSApp = (function () {
     window.addEventListener('hashchange', () => { closeOverlays(); renderRoute(); });
     window.addEventListener('ds:route', () => { closeOverlays(); renderRoute(); });
     window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1080) document.getElementById('mobileMenu')?.classList.remove('open');
+    }, { passive: true });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlays(); });
 
     document.addEventListener('click', (e) => {
