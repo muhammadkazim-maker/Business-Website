@@ -13,7 +13,6 @@ window.DSViews.home = function () {
   const products = window.DSStore.getProducts();
   const s = window.DSStore.state;
   const brand = window.DSStore.getBrand();
-  const cats = window.DSConfig.categories || [];
 
   const featured = products.filter((p) => p.isFeatured).slice(0, 8);
   const newArrivals = products.filter((p) => p.isNew).slice(0, 4);
@@ -58,34 +57,8 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- 9 Departments Grid -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head row reveal">
-          <div>
-            <span class="eyebrow">${esc(T('home.catEyebrow'))}</span>
-            <h2 class="section-title">${esc(T('home.catTitle'))}</h2>
-            <p class="section-desc">${esc(T('home.catDesc'))}</p>
-          </div>
-          <a href="#/shop" class="btn-link">Browse All ${I.get('arrow-right', 14)}</a>
-        </div>
-        <div class="cat-9-grid">
-          ${cats.map((c) => `
-            <a href="#/shop/${esc(c.id)}" class="cat-card reveal">
-              <div class="cat-card-media${c.image ? ' has-img' : ''}" style="--cat-tint:${esc(c.tint)}">
-                ${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" decoding="async" />` : I.get(c.icon, 38)}
-              </div>
-              <div class="cat-card-body">
-                <strong>${esc(c.name)}</strong>
-                <span>${I.get('arrow-right', 14)}</span>
-              </div>
-            </a>`).join('')}
-        </div>
-      </div>
-    </section>
-
     <!-- Featured Products -->
-    <section class="section section-tint">
+    <section class="section">
       <div class="container">
         <div class="section-head row reveal">
           <div>
