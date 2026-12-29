@@ -26,11 +26,8 @@ window.DSUI = (function () {
     const cat = getCat(p?.category);
     const iconName = p?.placeholderIcon || cat.icon || 'sparkles';
     return `
-      <div class="mfc-placeholder" style="--ph-bg:${esc(p?.placeholderTint || cat.tint || '#064E43')}">
-        <div class="ph-icon">${I().get(iconName, 44)}</div>
-        <div class="ph-cat">${esc(cat.name)}</div>
-        <span class="ph-brand">${esc(p?.brand || 'MFC')}</span>
-        <span class="ph-label">${esc(T('shop.photoPending', 'Brand Photo Coming Soon'))}</span>
+      <div class="mfc-studio-fallback" style="--ph-bg:${esc(p?.placeholderTint || cat.tint || '#064E43')}">
+        ${I().get(iconName, 40)}
       </div>`;
   }
 
@@ -41,8 +38,9 @@ window.DSUI = (function () {
     const wished = Store().state.wishlist.includes(p.id);
     const out = (p.stock || 0) <= 0 || p.variants.every((v) => (v.stock || 0) <= 0);
     const low = !out && (p.stock || 0) <= 5;
+    const posStyle = p.imgPos ? ` style="--img-pos:${esc(p.imgPos)}"` : '';
     const mediaHTML = p.image
-      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async" />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
+      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async"${posStyle} />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
       : renderCategoryPlaceholder(p);
 
     return `
@@ -56,7 +54,7 @@ window.DSUI = (function () {
             ${p.onOffer ? `<span class="badge badge-gold">Offer</span>` : ''}
           </div>
           <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
-            ${I().get(wished ? 'heart-filled' : 'heart', 14)}
+            ${I().get(wished ? 'heart-filled' : 'heart', 13)}
           </button>
           <div class="prod-quick-bar">
             <button type="button" class="btn btn-outline btn-sm" data-qv="${esc(p.id)}">${esc(T('shop.quickView'))}</button>
@@ -65,7 +63,7 @@ window.DSUI = (function () {
         </div>
         <div class="prod-info">
           <div class="prod-brand">${esc(p.brand || 'MFC')}</div>
-          <h3 class="prod-name" data-nav="#/product/${esc(p.slug || p.id)}">${esc(p.name)}</h3>
+          <h3 class="prod-name" data-nav="#/product/${esc(p.slug || p.id)}" title="${esc(p.name)}">${esc(p.name)}</h3>
           <div class="prod-meta-line">${esc(v0.label || '')}</div>
           <div class="prod-price-row">
             <span class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</span>

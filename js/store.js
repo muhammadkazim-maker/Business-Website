@@ -5,7 +5,7 @@
    ========================================================================== */
 
 (function () {
-  const KEY = 'mfc_store_v3';
+  const KEY = 'mfc_store_v4';
   const listeners = new Set();
 
   function loadRaw() {

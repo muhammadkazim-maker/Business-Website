@@ -31,7 +31,7 @@ window.DSViews.home = function () {
   ];
 
   const bandsHTML = categoryBands.map((band) => {
-    const items = products.filter((p) => p && p.category === band.id).slice(0, 8);
+    const items = products.filter((p) => p && p.category === band.id).slice(0, 10);
     if (!items.length) return '';
     return `
       <section class="cat-band" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-accent:${band.accent};--band-soft:${band.accentSoft};">

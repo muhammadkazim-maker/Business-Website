@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="76%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#EBE5D5"/></radialGradient>
+    <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0D6E5F"/><stop offset="55%" stop-color="#064E43"/><stop offset="100%" stop-color="#03312A"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#E7CA81"/><stop offset="50%" stop-color="#C8A24A"/><stop offset="100%" stop-color="#9A7225"/></linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="130%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#064E43" flood-opacity="0.2"/></filter>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <g filter="url(#sh)">
+    <path d="M138 62 L200 36 L262 62" fill="none" stroke="url(#gold)" stroke-width="2"/>
+    <circle cx="200" cy="36" r="4" fill="url(#gold)"/>
+    <rect x="114" y="60" width="172" height="10" rx="5" fill="#5A4024"/>
+    <circle cx="112" cy="65" r="7" fill="url(#gold)"/>
+    <circle cx="288" cy="65" r="7" fill="url(#gold)"/>
+    <path d="M128 70 L272 70 L272 206 L200 242 L128 206 Z" fill="url(#vel)"/>
+    <path d="M140 82 L260 82 L260 198 L200 228 L140 198 Z" fill="none" stroke="url(#gold)" stroke-width="2"/>
+    <path d="M200 108 C222 126, 222 156, 200 176 C178 156, 178 126, 200 108 Z" fill="none" stroke="url(#gold)" stroke-width="2"/>
+    <circle cx="200" cy="142" r="10" fill="url(#gold)" opacity="0.9"/>
+    <path d="M200 242 L200 264 M194 260 L206 260 M195 264 L205 264" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

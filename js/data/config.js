@@ -35,15 +35,15 @@ window.DSConfig = {
 
   /* All 9 store categories */
   categories: [
-    { id: 'hijab', name: 'Hijab', icon: 'scarf', tint: '#0B4D43', desc: 'Breathable chiffon, silk-blend, jersey & everyday modest hijabs crafted for graceful drape.', image: null },
-    { id: 'books', name: 'Books', icon: 'book', tint: '#1D3530', desc: 'Enriching Islamic literature, reflections, duas, history, and family reading editions.', image: null },
-    { id: 'cosmetics', name: 'Cosmetics', icon: 'sparkles', tint: '#2E2B25', desc: 'Thoughtfully curated skincare, lip tints, and everyday beauty essentials.', image: null },
+    { id: 'hijab', name: 'Hijab', icon: 'scarf', tint: '#0B4D43', desc: 'Breathable chiffon, silk-blend, jersey & everyday modest hijabs crafted for graceful drape.', image: 'assets/images/cat-hijab.svg' },
+    { id: 'books', name: 'Books', icon: 'book', tint: '#1D3530', desc: 'Enriching Islamic literature, reflections, duas, history, and family reading editions.', image: 'assets/images/cat-books.jpg' },
+    { id: 'cosmetics', name: 'Cosmetics', icon: 'sparkles', tint: '#2E2B25', desc: 'Thoughtfully curated skincare, lip tints, and everyday beauty essentials.', image: 'assets/images/cat-cosmetics.svg' },
     { id: 'perfumes', name: 'Perfumes', icon: 'flacon', tint: '#1B2E2B', desc: 'Long-lasting Eau de Parfum, attar oils, and 2ml discovery vials with full scent pyramids.', image: 'assets/images/world-perfume.jpg' },
     { id: 'food-items', name: 'Food Items', icon: 'leaf', tint: '#233A2E', desc: 'Raw highland honey, saffron threads, kahwa tea, olive oil, royal dates & artisan coffee.', image: 'assets/images/world-food.jpg' },
-    { id: 'dresses', name: 'Dresses', icon: 'shirt', tint: '#123832', desc: 'Elegant modest dresses, abayas, kurtas, and festive silhouettes.', image: null },
-    { id: 'tabarrukat', name: 'Tabarrukat', icon: 'crescent', tint: '#142A27', desc: 'Sacred keepsakes, tasbihs, prayer mats, khak-e-shifa accessories & majlis gifts.', image: null },
-    { id: 'bags', name: 'Bags', icon: 'handbag', tint: '#2A2722', desc: 'Structured everyday totes, crossbody purses, and refined occasion clutches.', image: null },
-    { id: 'banners', name: 'Banners', icon: 'flag', tint: '#064E43', desc: 'Embroidered & printed calligraphic banners for home, majlis, Eid & commemorative spaces.', image: null }
+    { id: 'dresses', name: 'Dresses', icon: 'shirt', tint: '#123832', desc: 'Elegant modest dresses, abayas, kurtas, and festive silhouettes.', image: 'assets/images/cat-dresses.svg' },
+    { id: 'tabarrukat', name: 'Tabarrukat', icon: 'crescent', tint: '#142A27', desc: 'Sacred keepsakes, tasbihs, prayer mats, khak-e-shifa accessories & majlis gifts.', image: 'assets/images/cat-tabarrukat.jpg' },
+    { id: 'bags', name: 'Bags', icon: 'handbag', tint: '#2A2722', desc: 'Structured everyday totes, crossbody purses, and refined occasion clutches.', image: 'assets/images/cat-bags.svg' },
+    { id: 'banners', name: 'Banners', icon: 'flag', tint: '#064E43', desc: 'Embroidered & printed calligraphic banners for home, majlis, Eid & commemorative spaces.', image: 'assets/images/cat-banners.svg' }
   ],
 
   currencies: {
