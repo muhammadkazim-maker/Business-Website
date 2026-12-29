@@ -34,7 +34,7 @@ window.DSUI = (function () {
       </div>`;
   }
 
-  function renderProductCard(p) {
+  function renderProductCard(p, compact = false) {
     if (!p || !Array.isArray(p.variants) || !p.variants.length) return '';
     const v0 = p.variants[0];
     const cat = getCat(p.category);
@@ -46,17 +46,17 @@ window.DSUI = (function () {
       : renderCategoryPlaceholder(p);
 
     return `
-      <article class="prod-card reveal in" data-prod="${esc(p.id)}">
+      <article class="prod-card${compact ? ' is-compact' : ''} reveal in" data-prod="${esc(p.id)}">
         <div class="prod-media" data-nav="#/product/${esc(p.slug || p.id)}" role="link" tabindex="0" aria-label="${esc(p.name)}">
           ${mediaHTML}
           <div class="prod-badges">
-            <span class="badge badge-emerald">${esc(cat.name)}</span>
+            ${compact ? '' : `<span class="badge badge-emerald">${esc(cat.name)}</span>`}
             ${p.isNew ? `<span class="badge badge-dark">New</span>` : ''}
-            ${out ? `<span class="badge badge-danger">${esc(T('shop.outOfStock'))}</span>` : low ? `<span class="badge badge-outline">Low Stock</span>` : ''}
+            ${out ? `<span class="badge badge-danger">${esc(T('shop.outOfStock'))}</span>` : low ? `<span class="badge badge-outline">Low</span>` : ''}
             ${p.onOffer ? `<span class="badge badge-gold">Offer</span>` : ''}
           </div>
           <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
-            ${I().get(wished ? 'heart-filled' : 'heart', 15)}
+            ${I().get(wished ? 'heart-filled' : 'heart', 14)}
           </button>
           <div class="prod-quick-bar">
             <button type="button" class="btn btn-outline btn-sm" data-qv="${esc(p.id)}">${esc(T('shop.quickView'))}</button>

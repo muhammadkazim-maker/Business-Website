@@ -1,6 +1,7 @@
 /* ==========================================================================
    Mahdi Flourish Collection (MFC) — Home View
-   9-Department Showcase, Featured Highlights, Scent Finder, Gift Builder & Story
+   Hero + 4 Trust Cards + 9 Color-Graded Category Sections (2 rows × 4 cards each)
+   + Scent Finder, Gift Builder, Story & Newsletter
    ========================================================================== */
 
 window.DSViews = window.DSViews || {};
@@ -13,12 +14,42 @@ window.DSViews.home = function () {
   const products = window.DSStore.getProducts();
   const s = window.DSStore.state;
   const brand = window.DSStore.getBrand();
-
-  const featured = products.filter((p) => p.isFeatured).slice(0, 8);
-  const newArrivals = products.filter((p) => p.isNew).slice(0, 4);
   const heroTitle = s.heroTitleOverride || T('hero.title');
   const heroSub = s.heroSubtitleOverride || T('hero.subtitle');
   const trustList = T('trust') || [];
+
+  const categoryBands = [
+    { id: 'hijab',      num: '01', name: 'Hijab',      bg: '#F1F7F5', accent: '#064E43', accentSoft: 'rgba(6, 78, 67, 0.09)',    sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
+    { id: 'books',      num: '02', name: 'Books',      bg: '#FBF7EE', accent: '#8A6526', accentSoft: 'rgba(138, 101, 38, 0.1)',  sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
+    { id: 'cosmetics',  num: '03', name: 'Cosmetics',  bg: '#FAF3F2', accent: '#7D434B', accentSoft: 'rgba(125, 67, 75, 0.1)',   sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
+    { id: 'perfumes',   num: '04', name: 'Perfumes',   bg: '#F4F1F7', accent: '#4B2D4E', accentSoft: 'rgba(75, 45, 78, 0.1)',    sub: 'Long-lasting Eau de Parfum, attar oils & 2ml discovery vials.' },
+    { id: 'food-items', num: '05', name: 'Food Items', bg: '#F4F6EE', accent: '#334B31', accentSoft: 'rgba(51, 75, 49, 0.1)',    sub: 'Raw Sidr honey, crimson saffron, kahwa, olive oil & royal dates.' },
+    { id: 'dresses',    num: '06', name: 'Dresses',    bg: '#F9F4EC', accent: '#8C5332', accentSoft: 'rgba(140, 83, 50, 0.1)',   sub: 'Tailored modest dresses, flowing abayas & breathable kurtas.' },
+    { id: 'tabarrukat', num: '07', name: 'Tabarrukat', bg: '#EBF4F2', accent: '#0A5E50', accentSoft: 'rgba(10, 94, 80, 0.1)',    sub: 'Tasbihs, velvet prayer mats, keepsakes & majlis gift sets.' },
+    { id: 'bags',       num: '08', name: 'Bags',       bg: '#F2F4F5', accent: '#2B3B3A', accentSoft: 'rgba(43, 59, 58, 0.09)',   sub: 'Structured everyday totes, crossbody purses & evening clutches.' },
+    { id: 'banners',    num: '09', name: 'Banners',    bg: '#F7F5EE', accent: '#0D5B50', accentSoft: 'rgba(13, 91, 80, 0.09)',   sub: 'Calligraphic velvet & custom banners for home, Eid & majlis.' }
+  ];
+
+  const bandsHTML = categoryBands.map((band) => {
+    const items = products.filter((p) => p && p.category === band.id).slice(0, 8);
+    if (!items.length) return '';
+    return `
+      <section class="cat-band" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-accent:${band.accent};--band-soft:${band.accentSoft};">
+        <div class="container">
+          <div class="cat-band-head reveal">
+            <div>
+              <span class="cat-band-pill">${esc(band.num)} · COLLECTION</span>
+              <h2 class="cat-band-title">${esc(band.name)}</h2>
+              <p class="cat-band-sub">${esc(band.sub)}</p>
+            </div>
+            <a href="#/shop/${esc(band.id)}" class="cat-band-link">View All ${I.get('arrow-right', 14)}</a>
+          </div>
+          <div class="product-grid compact-grid">
+            ${items.map((p) => renderProductCard(p, true)).join('')}
+          </div>
+        </div>
+      </section>`;
+  }).join('');
 
   return `
     <!-- Hero -->
@@ -46,7 +77,7 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- Trust Strip -->
+    <!-- 4 Standalone Curved-Edge Trust Cards -->
     <section class="trust-strip" aria-label="Store commitments">
       <div class="container trust-grid">
         ${trustList.map((it) => `
@@ -57,21 +88,8 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- Featured Products -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head row reveal">
-          <div>
-            <span class="eyebrow">${esc(T('home.bestEyebrow'))}</span>
-            <h2 class="section-title">${esc(T('home.bestTitle'))}</h2>
-          </div>
-          <a href="#/shop" class="btn-link">View Full Catalog ${I.get('arrow-right', 14)}</a>
-        </div>
-        <div class="product-grid">
-          ${featured.map(renderProductCard).join('')}
-        </div>
-      </div>
-    </section>
+    <!-- 9 Color-Graded Category Sections (2 Complete Rows of 4 Compact Cards Each) -->
+    ${bandsHTML}
 
     <!-- Spotlight: Scent Finder -->
     <section class="spotlight section-emerald">
@@ -106,22 +124,8 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- Fresh Arrivals -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head row reveal">
-          <div>
-            <span class="eyebrow">${esc(T('home.newEyebrow'))}</span>
-            <h2 class="section-title">${esc(T('home.newTitle'))}</h2>
-          </div>
-          <a href="#/shop" class="btn-link">See All ${I.get('arrow-right', 14)}</a>
-        </div>
-        <div class="product-grid">${newArrivals.map(renderProductCard).join('')}</div>
-      </div>
-    </section>
-
     <!-- Brand Story -->
-    <section class="section section-tint">
+    <section class="section">
       <div class="container" style="max-width:820px;text-align:center;">
         <div class="reveal">
           <span class="eyebrow">${esc(T('home.storyEyebrow'))}</span>

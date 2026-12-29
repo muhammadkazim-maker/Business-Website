@@ -49,7 +49,7 @@ window.DSApp = (function () {
         (p.subtitle || '').toLowerCase().includes(term) ||
         (p.perfumeMeta?.family || '').toLowerCase().includes(term)
       );
-    }).slice(0, 10);
+    }).slice(0, 16);
 
     out.innerHTML = list.length
       ? list.map((p) => {

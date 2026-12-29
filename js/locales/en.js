@@ -84,7 +84,7 @@ window.DSLocales.en = {
     quickAdd: 'Quick Add',
     quickView: 'Quick View',
     outOfStock: 'Out of Stock',
-    photoPending: 'Brand Photo Coming Soon'
+    photoPending: 'Photo Coming Soon'
   },
   product: {
     addToCart: 'Add to Cart',
