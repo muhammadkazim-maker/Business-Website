@@ -1,103 +1,149 @@
 /* ==========================================================================
-   Meher Atelier — Design System Tokens
-   Refined commercial palette: Warm Alabaster, Deep Midnight Navy, Deep Emerald
-   WCAG AA+ contrast enforced across all text & interactive states
+   Dar & Saffron — Luxury International Design System Tokens
+   Editorial palette: Ivory, Charcoal, Antique Gold, Deep Olive, Deep Plum
+   WCAG 2.2 AA contrast enforced (small gold text uses --color-gold-text)
    ========================================================================== */
 
 :root {
-  /* Surface & Canvas */
-  --bg-canvas: #FAFAFA;
-  --bg-surface: #FFFFFF;
-  --bg-tint: #F8F7F4;
-  --bg-stone: #F3F4F6;
-  --bg-header: rgba(250, 250, 250, 0.86);
-  --bg-overlay: rgba(15, 23, 42, 0.48);
+  /* Core Palette */
+  --color-ivory: #FAF7F2;          /* Main background canvas */
+  --color-ivory-deep: #F2ECE1;     /* Soft tint surface */
+  --color-surface: #FFFFFF;        /* Elevated clean cards */
+  --color-charcoal: #161412;       /* Primary text & dark sections */
+  --color-charcoal-soft: #26221E;  /* Secondary dark cards/surfaces */
+  --color-charcoal-muted: #4A443D; /* Body copy (8.8:1+ on #FAF7F2) */
+  --color-muted: #6E655B;          /* Supporting metadata (5.2:1+ on #FAF7F2) */
+  --color-line: #E6DFD3;           /* Subtle warm hairline */
+  --color-line-strong: #CEC4B3;    /* Stronger interactive border */
+  --color-line-dark: rgba(250, 247, 242, 0.14);
 
-  /* Brand & Authority */
-  --color-ink: #0F172A;          /* Deep Midnight Navy — Headings & Primary Text */
-  --color-ink-soft: #1E293B;     /* Secondary dark surface / buttons hover */
-  --color-slate: #475569;        /* Body copy — 7.5:1+ contrast on white */
-  --color-muted: #64748B;        /* Supporting labels — 4.7:1+ contrast on white */
-  --color-border: #E2E8F0;       /* Ultra-subtle hairline */
-  --color-border-strong: #CBD5E1;
+  /* Accent: Gold (lines, icons, accents; dark bronze for small text on light) */
+  --color-gold: #B08D57;
+  --color-gold-light: #D4B47C;     /* Crisp contrast on dark charcoal/plum */
+  --color-gold-text: #7A5C2E;      /* 5.5:1+ AA contrast on #FAF7F2 */
+  --color-gold-tint: rgba(176, 141, 87, 0.12);
 
-  /* Primary Accent — Sophisticated Deep Emerald */
-  --color-accent: #0F766E;       /* 5.4:1 contrast with white text */
-  --color-accent-hover: #0D5F59; /* Deeper hover state */
-  --color-accent-active: #0A4D48;
-  --color-accent-tint: rgba(15, 118, 110, 0.08);
-  --color-accent-soft: #F0FDFA;
-  --color-accent-border: rgba(15, 118, 110, 0.22);
+  /* Two Worlds */
+  --color-olive: #2F3E2C;          /* Food & Beverages accent */
+  --color-olive-hover: #243122;
+  --color-olive-light: #4A5F46;
+  --color-olive-tint: rgba(47, 62, 44, 0.09);
 
-  /* Subtle Artisanal Warm Gold (Stars & subtle accents only) */
-  --color-gold: #B45309;
-  --color-gold-star: #D97706;
-  --color-gold-tint: rgba(180, 83, 9, 0.08);
+  --color-plum: #2E1A2B;           /* Perfumes accent */
+  --color-plum-hover: #221320;
+  --color-plum-light: #4C2C47;
+  --color-plum-tint: rgba(46, 26, 43, 0.09);
 
-  /* Feedback */
-  --color-success: #0F766E;
-  --color-error: #B91C1C;
-  --color-error-tint: #FEF2F2;
-  --color-whatsapp: #0D7A56;
-  --color-whatsapp-hover: #0A6346;
+  /* Semantic Feedback */
+  --color-success: #2F5D3A;
+  --color-success-tint: #EEF5F0;
+  --color-danger: #9B2C2C;
+  --color-danger-tint: #FDF2F2;
+  --color-whatsapp: #1D7A53;
+  --color-whatsapp-hover: #166242;
 
   /* Typography */
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ur: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+  --font-ar: 'Noto Naskh Arabic', 'Traditional Arabic', serif;
 
   /* Type Scale */
-  --text-xs: 0.75rem;      /* 12px */
-  --text-sm: 0.875rem;     /* 14px */
-  --text-base: 1rem;       /* 16px */
-  --text-lg: 1.125rem;     /* 18px */
-  --text-xl: 1.25rem;      /* 20px */
-  --text-2xl: 1.5rem;      /* 24px */
-  --text-3xl: clamp(1.875rem, 3vw, 2.5rem);
-  --text-4xl: clamp(2.25rem, 4.4vw, 3.625rem);
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.96875rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.75rem, 2.6vw, 2.25rem);
+  --text-3xl: clamp(2.25rem, 3.8vw, 3.25rem);
+  --text-hero: clamp(2.75rem, 6vw, 5rem);
 
-  /* 8px Spacing System */
-  --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-5: 1.25rem;  /* 20px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-10: 2.5rem;  /* 40px */
-  --space-12: 3rem;    /* 48px */
-  --space-16: 4rem;    /* 64px */
-  --space-20: 5rem;    /* 80px */
-  --space-24: 6rem;    /* 96px */
-  --space-28: 7rem;    /* 112px */
+  /* 8px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-28: 112px;
 
-  /* Radii */
-  --radius-sm: 8px;
+  /* Consistent Corner Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
   --radius-pill: 9999px;
 
-  /* Layered Subtle Shadows */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.03);
-  --shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-focus: 0 0 0 3px rgba(15, 118, 110, 0.22);
-
-  /* Motion */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
-  --duration-base: 220ms;
-  --duration-slow: 320ms;
+  /* Soft Shadows (used rarely) */
+  --shadow-subtle: 0 4px 20px rgba(22, 20, 18, 0.05);
+  --shadow-float: 0 18px 46px rgba(22, 20, 18, 0.14);
+  --shadow-focus: 0 0 0 3px rgba(176, 141, 87, 0.32);
 
   /* Layout */
-  --container-max: 1240px;
-  --header-height: 76px;
-  --z-base: 1;
+  --container-max: 1320px;
+  --announcement-h: 36px;
+  --header-h: 74px;
+  --bottom-bar-h: 64px;
+
+  /* Motion */
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 460ms;
+
+  /* Layering */
   --z-header: 40;
+  --z-mega: 45;
+  --z-bottom-bar: 42;
+  --z-whatsapp: 38;
   --z-backdrop: 60;
   --z-drawer: 70;
   --z-modal: 80;
-  --z-toast: 90;
+  --z-toast: 95;
+  --z-cookie: 55;
+}
+
+/* Language-specific typography & taller line height for RTL scripts */
+html[lang="ur"] body {
+  font-family: var(--font-ur), var(--font-sans);
+  line-height: 2.05;
+}
+
+html[lang="ur"] h1,
+html[lang="ur"] h2,
+html[lang="ur"] h3,
+html[lang="ur"] .font-display {
+  font-family: var(--font-ur), var(--font-display);
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-ar), var(--font-sans);
+  line-height: 1.85;
+}
+
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3,
+html[lang="ar"] .font-display {
+  font-family: var(--font-ar), var(--font-display);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
