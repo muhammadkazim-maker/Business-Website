@@ -1,9 +1,10 @@
 /* ==========================================================================
-   Dar & Saffron — Home View (Exact 13-Section Luxury Editorial Order)
-   Strict rule: Reviews section (11) hidden when verifiedReviews is empty!
+   Mahdi Flourish Collection (MFC) — Home View
+   9-Department Showcase, Featured Highlights, Scent Finder, Gift Builder & Story
    ========================================================================== */
 
 window.DSViews = window.DSViews || {};
+window.DSViewHooks = window.DSViewHooks || {};
 
 window.DSViews.home = function () {
   const { esc, renderProductCard } = window.DSUI;
@@ -11,31 +12,42 @@ window.DSViews.home = function () {
   const I = window.DSIcons;
   const products = window.DSStore.getProducts();
   const s = window.DSStore.state;
+  const brand = window.DSStore.getBrand();
+  const cats = window.DSConfig.categories || [];
 
-  const bestSellers = products.filter((p) => p.isFeatured);
-  const newArrivals = products.filter((p) => p.isNew);
+  const featured = products.filter((p) => p.isFeatured).slice(0, 8);
+  const newArrivals = products.filter((p) => p.isNew).slice(0, 4);
   const heroTitle = s.heroTitleOverride || T('hero.title');
   const heroSub = s.heroSubtitleOverride || T('hero.subtitle');
   const trustList = T('trust') || [];
-  const realReviews = window.DSConfig.verifiedReviews || [];
 
   return `
-    <!-- 1. Full-Screen Editorial Hero -->
+    <!-- Hero -->
     <section class="hero" id="hero">
-      <img class="hero-bg" src="assets/images/hero-luxury.jpg" alt="Artisan gourmet pantry paired with fine unbranded amber perfume flacon" />
+      <img class="hero-bg" src="assets/images/hero-luxury.jpg" alt="" fetchpriority="high" decoding="async" />
       <div class="hero-scrim"></div>
-      <div class="container hero-content">
-        <div class="eyebrow">${I.get('sparkles', 13)} ${esc(T('hero.eyebrow'))}</div>
-        <h1 class="hero-title">${esc(heroTitle)}</h1>
-        <p class="hero-subtitle">${esc(heroSub)}</p>
-        <div class="hero-actions">
-          <a href="#/shop/food" class="btn btn-gold">${esc(T('hero.ctaFood'))} ${I.get('arrow-right', 15)}</a>
-          <a href="#/shop/perfumes" class="btn btn-outline-light">${esc(T('hero.ctaPerfume'))}</a>
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="eyebrow">${I.get('sparkles', 13)} ${esc(T('hero.eyebrow'))}</div>
+          <h1 class="hero-title">${esc(heroTitle)}</h1>
+          <p class="hero-subtitle">${esc(heroSub)}</p>
+          <div class="hero-actions">
+            <a href="#/shop" class="btn btn-gold">${esc(T('hero.ctaPrimary'))} ${I.get('arrow-right', 15)}</a>
+            <a href="#/about" class="btn btn-outline-light">${esc(T('hero.ctaSecondary'))}</a>
+          </div>
+        </div>
+        <div class="hero-emblem-card">
+          <img src="${esc(brand.logo)}" alt="${esc(brand.name)}" fetchpriority="high" decoding="async" />
+          <div class="hero-emblem-meta">
+            <span>9 Departments</span>
+            <span>COD in Pakistan</span>
+            <span>Global Zones</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. Trust Strip (True Claims Only) -->
+    <!-- Trust Strip -->
     <section class="trust-strip" aria-label="Store commitments">
       <div class="container trust-grid">
         ${trustList.map((it) => `
@@ -46,125 +58,82 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- 3. Split Showcase of Two Worlds -->
+    <!-- 9 Departments Grid -->
     <section class="section">
-      <div class="container">
-        <div class="section-head center reveal">
-          <span class="eyebrow">${esc(T('home.worldsEyebrow'))}</span>
-          <h2 class="section-title">${esc(T('home.worldsTitle'))}</h2>
-        </div>
-        <div class="worlds-grid">
-          <a href="#/shop/food" class="world-card food reveal">
-            <img src="assets/images/world-food.jpg" alt="Gourmet raw honey, saffron, olive oil, and cardamom on dark olive linen" loading="lazy" />
-            <div class="world-card-inner">
-              <span class="eyebrow" style="color:var(--color-gold-light);">${esc(T('home.foodWorldEyebrow'))}</span>
-              <h3>${esc(T('home.foodWorldTitle'))}</h3>
-              <p>${esc(T('home.foodWorldDesc'))}</p>
-              <span class="btn btn-outline-light btn-sm">${esc(T('home.foodWorldCta'))} ${I.get('arrow-right', 14)}</span>
-            </div>
-          </a>
-          <a href="#/shop/perfumes" class="world-card perfume reveal">
-            <img src="assets/images/world-perfume.jpg" alt="Moody dark-lit minimalist unbranded amber perfume flacon" loading="lazy" />
-            <div class="world-card-inner">
-              <span class="eyebrow" style="color:var(--color-gold-light);">${esc(T('home.perfumeWorldEyebrow'))}</span>
-              <h3>${esc(T('home.perfumeWorldTitle'))}</h3>
-              <p>${esc(T('home.perfumeWorldDesc'))}</p>
-              <span class="btn btn-outline-light btn-sm">${esc(T('home.perfumeWorldCta'))} ${I.get('arrow-right', 14)}</span>
-            </div>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Shop by Category Tiles -->
-    <section class="section section-ivory-deep">
       <div class="container">
         <div class="section-head row reveal">
           <div>
             <span class="eyebrow">${esc(T('home.catEyebrow'))}</span>
             <h2 class="section-title">${esc(T('home.catTitle'))}</h2>
+            <p class="section-desc">${esc(T('home.catDesc'))}</p>
           </div>
-          <a href="#/shop" class="btn-link">View Full Collection ${I.get('arrow-right', 14)}</a>
+          <a href="#/shop" class="btn-link">Browse All ${I.get('arrow-right', 14)}</a>
         </div>
-        <div class="cat-grid">
-          ${window.DSConfig.categories.map((c) => `
-            <a href="#/shop/${c.world === 'gifts' ? 'gifts' : c.world === 'perfume' ? 'perfumes' : 'food'}?cat=${c.id}" class="cat-tile reveal">
-              <div class="cat-tile-media"><img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" /></div>
-              <span class="cat-tile-name">${esc(c.name)}</span>
+        <div class="cat-9-grid">
+          ${cats.map((c) => `
+            <a href="#/shop/${esc(c.id)}" class="cat-card reveal">
+              <div class="cat-card-media${c.image ? ' has-img' : ''}" style="--cat-tint:${esc(c.tint)}">
+                ${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" decoding="async" />` : I.get(c.icon, 38)}
+              </div>
+              <div class="cat-card-body">
+                <strong>${esc(c.name)}</strong>
+                <span>${I.get('arrow-right', 14)}</span>
+              </div>
             </a>`).join('')}
         </div>
       </div>
     </section>
 
-    <!-- 5. Best Sellers / Signature Highlights Carousel -->
-    <section class="section">
+    <!-- Featured Products -->
+    <section class="section section-tint">
       <div class="container">
         <div class="section-head row reveal">
           <div>
             <span class="eyebrow">${esc(T('home.bestEyebrow'))}</span>
             <h2 class="section-title">${esc(T('home.bestTitle'))}</h2>
           </div>
-          <div class="carousel-arrows">
-            <button type="button" class="carousel-btn" id="bestPrev" aria-label="Previous">${I.get('chevron-left', 18)}</button>
-            <button type="button" class="carousel-btn" id="bestNext" aria-label="Next">${I.get('chevron-right', 18)}</button>
-          </div>
+          <a href="#/shop" class="btn-link">View Full Catalog ${I.get('arrow-right', 14)}</a>
         </div>
-        <div class="carousel-wrap">
-          <div class="carousel-track" id="bestCarousel">
-            ${bestSellers.map(renderProductCard).join('')}
-          </div>
+        <div class="product-grid">
+          ${featured.map(renderProductCard).join('')}
         </div>
       </div>
     </section>
 
-    <!-- 6. Cinematic Dark Spotlight — Signature Perfume & Scent Finder -->
-    <section class="spotlight section-plum">
-      <img class="spotlight-bg" src="assets/images/spotlight-perfume.jpg" alt="Moody volcanic stone and unbranded amber glass perfume flacon" loading="lazy" />
+    <!-- Spotlight: Scent Finder -->
+    <section class="spotlight section-emerald">
+      <img class="spotlight-bg" src="assets/images/spotlight-perfume.jpg" alt="Moody amber glass perfume flacon" loading="lazy" decoding="async" />
       <div class="spotlight-scrim"></div>
       <div class="container">
         <div class="spotlight-content reveal">
-          <span class="eyebrow">${I.get('droplet', 13)} ${esc(T('home.perfumeSpotEyebrow'))}</span>
-          <h2>${esc(T('home.perfumeSpotTitle'))}</h2>
-          <p>${esc(T('home.perfumeSpotDesc'))}</p>
-          <a href="#/scent-finder" class="btn btn-gold">${esc(T('home.perfumeSpotCta'))} ${I.get('arrow-right', 15)}</a>
+          <span class="eyebrow">${I.get('droplet', 13)} ${esc(T('home.spotPerfumeEyebrow'))}</span>
+          <h2>${esc(T('home.spotPerfumeTitle'))}</h2>
+          <p>${esc(T('home.spotPerfumeDesc'))}</p>
+          <a href="#/scent-finder" class="btn btn-gold">${esc(T('home.spotPerfumeCta'))} ${I.get('arrow-right', 15)}</a>
         </div>
       </div>
     </section>
 
-    <!-- 7. Warm Spotlight — Gourmet Food -->
-    <section class="spotlight olive-spot section-olive">
-      <img class="spotlight-bg" src="assets/images/spotlight-food.jpg" alt="Golden saffron tea poured beside dried figs, pistachios, and raw honey" loading="lazy" />
-      <div class="spotlight-scrim"></div>
-      <div class="container">
-        <div class="spotlight-content reveal">
-          <span class="eyebrow">${I.get('leaf', 13)} ${esc(T('home.foodSpotEyebrow'))}</span>
-          <h2>${esc(T('home.foodSpotTitle'))}</h2>
-          <p>${esc(T('home.foodSpotDesc'))}</p>
-          <a href="#/shop/food" class="btn btn-outline-light">${esc(T('home.foodSpotCta'))} ${I.get('arrow-right', 15)}</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. Gift Collections & Gift Box Builder -->
-    <section class="section section-ivory-deep">
+    <!-- Custom Gift Box Builder -->
+    <section class="section section-tint">
       <div class="container split-feature">
         <div class="split-media reveal">
-          <img src="assets/images/gift-box.jpg" alt="Matte charcoal luxury gift box lined with linen paper, honey, tea tin, and card" loading="lazy" />
+          <img src="assets/images/gift-box.jpg" alt="Curated keepsake gift box with ribbon" loading="lazy" decoding="async" />
         </div>
         <div class="reveal">
-          <span class="eyebrow">${I.get('gift', 13)} ${esc(T('home.giftEyebrow'))}</span>
-          <h2 class="section-title">${esc(T('home.giftTitle'))}</h2>
+          <span class="eyebrow">${I.get('gift', 13)} ${esc(T('home.spotGiftEyebrow'))}</span>
+          <h2 class="section-title">${esc(T('home.spotGiftTitle'))}</h2>
           <div class="gold-rule"></div>
-          <p style="margin-bottom:24px;max-width:480px;">${esc(T('home.giftDesc'))}</p>
+          <p style="margin-bottom:24px;max-width:480px;">${esc(T('home.spotGiftDesc'))}</p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;">
-            <a href="#/gift-builder" class="btn btn-primary">${esc(T('home.giftBuilderCta'))} ${I.get('arrow-right', 15)}</a>
-            <a href="#/shop/gifts" class="btn btn-outline">Ready-Made Hampers</a>
+            <a href="#/gift-builder" class="btn btn-primary">${esc(T('home.spotGiftCta'))} ${I.get('arrow-right', 15)}</a>
+            <a href="#/shop/food-items" class="btn btn-outline">Browse Food Items</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 9. New Arrivals -->
+    <!-- Fresh Arrivals -->
     <section class="section">
       <div class="container">
         <div class="section-head row reveal">
@@ -172,42 +141,31 @@ window.DSViews.home = function () {
             <span class="eyebrow">${esc(T('home.newEyebrow'))}</span>
             <h2 class="section-title">${esc(T('home.newTitle'))}</h2>
           </div>
-          <a href="#/shop/new" class="btn-link">Explore All New ${I.get('arrow-right', 14)}</a>
+          <a href="#/shop" class="btn-link">See All ${I.get('arrow-right', 14)}</a>
         </div>
-        <div class="product-grid">
-          ${newArrivals.slice(0, 4).map(renderProductCard).join('')}
-        </div>
+        <div class="product-grid">${newArrivals.map(renderProductCard).join('')}</div>
       </div>
     </section>
 
-    <!-- 10. Brand Story -->
-    <section class="section section-ivory-deep">
-      <div class="container" style="max-width:860px;text-align:center;">
+    <!-- Brand Story -->
+    <section class="section section-tint">
+      <div class="container" style="max-width:820px;text-align:center;">
         <div class="reveal">
           <span class="eyebrow">${esc(T('home.storyEyebrow'))}</span>
-          <h2 class="section-title" style="margin-bottom:20px;">${esc(T('home.storyTitle'))}</h2>
-          <p style="margin-bottom:16px;font-size:1.05rem;">${esc(T('home.storyP1'))}</p>
-          <p style="margin-bottom:28px;color:var(--color-muted);">${esc(T('home.storyP2'))}</p>
+          <h2 class="section-title" style="margin-bottom:16px;">${esc(T('home.storyTitle'))}</h2>
+          <p style="margin-bottom:14px;font-size:1.02rem;">${esc(T('home.storyP1'))}</p>
+          <p style="margin-bottom:24px;color:var(--color-muted);">${esc(T('home.storyP2'))}</p>
           <a href="#/about" class="btn-link">${esc(T('home.storyCta'))} ${I.get('arrow-right', 14)}</a>
         </div>
       </div>
     </section>
 
-    <!-- 11. Customer Reviews — STRICTLY HIDDEN until real verified reviews exist -->
-    ${realReviews.length ? `
-      <section class="section">
-        <div class="container">
-          <div class="section-head center"><span class="eyebrow">Verified Reviews</span><h2 class="section-title">From Our Customers</h2></div>
-          <div class="product-grid">${realReviews.map((r) => `<div class="panel-box"><p>“${esc(r.quote)}”</p><strong style="display:block;margin-top:12px;">${esc(r.author)}</strong></div>`).join('')}</div>
-        </div>
-      </section>` : ''}
-
-    <!-- 12. Newsletter Signup -->
-    <section class="section section-dark">
+    <!-- Newsletter -->
+    <section class="section section-emerald">
       <div class="container">
         <div class="newsletter-box reveal">
           <span class="eyebrow">${esc(T('home.newsEyebrow'))}</span>
-          <h2 class="section-title">${esc(T('home.newsTitle'))}</h2>
+          <h2 class="section-title" style="color:#FFFFFF;">${esc(T('home.newsTitle'))}</h2>
           <p class="section-desc" style="margin:10px auto 0;">${esc(T('home.newsDesc'))}</p>
           <form class="newsletter-form" id="newsletterForm">
             <label for="newsEmail" class="sr-only">Email address</label>
@@ -220,20 +178,17 @@ window.DSViews.home = function () {
     </section>`;
 };
 
-window.DSViewHooks = window.DSViewHooks || {};
 window.DSViewHooks.home = function () {
-  const track = document.getElementById('bestCarousel');
-  document.getElementById('bestPrev')?.addEventListener('click', () => track?.scrollBy({ left: -340, behavior: 'smooth' }));
-  document.getElementById('bestNext')?.addEventListener('click', () => track?.scrollBy({ left: 340, behavior: 'smooth' }));
   document.getElementById('newsletterForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const email = document.getElementById('newsEmail').value.trim();
+    const email = (document.getElementById('newsEmail')?.value || '').trim();
     if (!email) return;
     if (!window.DSStore.state.newsletter.includes(email)) {
       window.DSStore.state.newsletter.push(email);
       window.DSStore.emit();
     }
-    document.getElementById('newsMsg').textContent = window.DSI18n.t('home.newsSuccess');
+    const msg = document.getElementById('newsMsg');
+    if (msg) msg.textContent = window.DSI18n.t('home.newsSuccess');
     e.target.reset();
   });
 };

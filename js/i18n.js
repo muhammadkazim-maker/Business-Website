@@ -1,48 +1,48 @@
 /* ==========================================================================
-   Dar & Saffron — i18n, Multi-Currency & Intl Formatting Helpers
+   Mahdi Flourish Collection (MFC) — i18n, Multi-Currency & Intl Formatting
    ========================================================================== */
 
 window.DSI18n = {
-  getLang() {
-    return window.DSStore?.state.lang || 'en';
-  },
-  getDict() {
-    const lang = this.getLang();
-    return window.DSLocales[lang] || window.DSLocales.en;
-  },
+  getLang() { return window.DSStore?.state?.lang || 'en'; },
+  getDict() { return window.DSLocales?.[this.getLang()] || window.DSLocales?.en || {}; },
   t(path, fallback = '') {
-    const parts = path.split('.');
-    let cur = this.getDict();
-    for (const p of parts) {
-      if (cur && typeof cur === 'object' && p in cur) cur = cur[p];
-      else {
-        let en = window.DSLocales.en;
-        for (const ep of parts) en = en && en[ep];
-        return en !== undefined ? en : fallback;
+    try {
+      const parts = String(path || '').split('.');
+      let cur = this.getDict();
+      for (const p of parts) {
+        if (cur && typeof cur === 'object' && p in cur) cur = cur[p];
+        else {
+          let en = window.DSLocales?.en;
+          for (const ep of parts) en = en && en[ep];
+          return en !== undefined ? en : fallback;
+        }
       }
+      return cur;
+    } catch (_) {
+      return fallback;
     }
-    return cur;
   },
   applyDocumentDirection() {
-    const dict = this.getDict();
-    const lang = this.getLang();
-    document.documentElement.lang = lang;
-    document.documentElement.dir = dict.dir || 'ltr';
+    try {
+      const dict = this.getDict();
+      document.documentElement.lang = this.getLang();
+      document.documentElement.dir = dict.dir || 'ltr';
+    } catch (_) {}
   },
   getCurrency() {
-    const code = window.DSStore?.state.currency || 'PKR';
-    const currencies = window.DSStore?.getCurrencies() || window.DSConfig.currencies;
-    return currencies[code] || currencies.PKR;
+    const code = window.DSStore?.state?.currency || 'PKR';
+    const currencies = window.DSStore?.getCurrencies?.() || window.DSConfig?.currencies || {};
+    return currencies[code] || currencies.PKR || { code: 'PKR', symbol: 'Rs.', decimals: 0, rateFromPKR: 1 };
   },
   convertFromPKR(amountPKR, targetCode) {
-    const currencies = window.DSStore?.getCurrencies() || window.DSConfig.currencies;
-    const cur = currencies[targetCode || this.getCurrency().code] || currencies.PKR;
-    const raw = Number(amountPKR || 0) * cur.rateFromPKR;
+    const currencies = window.DSStore?.getCurrencies?.() || window.DSConfig?.currencies || {};
+    const cur = currencies[targetCode || this.getCurrency().code] || currencies.PKR || { decimals: 0, rateFromPKR: 1 };
+    const raw = Number(amountPKR || 0) * (cur.rateFromPKR || 1);
     return cur.decimals === 0 ? Math.round(raw) : Number(raw.toFixed(cur.decimals));
   },
   formatAmount(amount, code) {
-    const currencies = window.DSStore?.getCurrencies() || window.DSConfig.currencies;
-    const cur = currencies[code || this.getCurrency().code] || currencies.PKR;
+    const currencies = window.DSStore?.getCurrencies?.() || window.DSConfig?.currencies || {};
+    const cur = currencies[code || this.getCurrency().code] || currencies.PKR || { symbol: 'Rs.', decimals: 0 };
     const locale = this.getLang() === 'ur' ? 'en-PK' : this.getLang() === 'ar' ? 'ar-AE' : 'en-US';
     const formatted = Number(amount || 0).toLocaleString(locale, {
       minimumFractionDigits: cur.decimals,
@@ -50,9 +50,7 @@ window.DSI18n = {
     });
     return `${cur.symbol} ${formatted}`;
   },
-  formatPKR(amountPKR) {
-    return this.formatAmount(this.convertFromPKR(amountPKR));
-  },
+  formatPKR(amountPKR) { return this.formatAmount(this.convertFromPKR(amountPKR)); },
   getVariantPrice(variant) {
     const code = this.getCurrency().code;
     if (variant?.prices && variant.prices[code] !== undefined && variant.prices[code] !== null && variant.prices[code] !== '') {
@@ -60,9 +58,7 @@ window.DSI18n = {
     }
     return this.convertFromPKR(variant?.prices?.PKR || 0, code);
   },
-  formatVariantPrice(variant) {
-    return this.formatAmount(this.getVariantPrice(variant));
-  },
+  formatVariantPrice(variant) { return this.formatAmount(this.getVariantPrice(variant)); },
   formatDate(iso) {
     try {
       const lang = this.getLang() === 'ur' ? 'ur-PK' : this.getLang() === 'ar' ? 'ar-AE' : 'en-GB';

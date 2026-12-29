@@ -3,36 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dar &amp; Saffron — Fine Pantry &amp; Curated Perfumery</title>
-  <meta name="description" content="International luxury storefront uniting small-batch gourmet food &amp; beverages with curated branded perfumes. Multi-currency, Urdu &amp; Arabic RTL ready, transparent provenance." />
+  <title>Mahdi Flourish Collection (MFC) — Faith • Elegance • Quality</title>
+  <meta name="description" content="Mahdi Flourish Collection (MFC): Hijab, Books, Cosmetics, Perfumes, Food Items, Dresses, Tabarrukat, Bags, and Banners. Faith • Elegance • Quality." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
 
   <!-- Open Graph / Social -->
-  <meta property="og:title" content="Dar &amp; Saffron — Fine Pantry &amp; Curated Perfumery" />
-  <meta property="og:description" content="Small-batch gourmet provisions and curated fragrances with transparent scent pyramids, ingredients, and international shipping zones." />
+  <meta property="og:title" content="Mahdi Flourish Collection (MFC) — Faith • Elegance • Quality" />
+  <meta property="og:description" content="Curated Hijabs, Islamic Books, Cosmetics, Perfumes, Food Items, Dresses, Tabarrukat, Bags, and Banners." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="assets/images/hero-luxury.jpg" />
+  <meta property="og:image" content="assets/images/mfc-logo.png" />
 
-  <!-- hreflang alternates (switchable client-side; configure route URLs on SSR/CDN launch) -->
+  <!-- hreflang alternates -->
   <link rel="alternate" hreflang="en" href="https://muhammadkazim-maker.github.io/Business-Website/" />
   <link rel="alternate" hreflang="ur" href="https://muhammadkazim-maker.github.io/Business-Website/?lang=ur" />
   <link rel="alternate" hreflang="ar" href="https://muhammadkazim-maker.github.io/Business-Website/?lang=ar" />
   <link rel="alternate" hreflang="x-default" href="https://muhammadkazim-maker.github.io/Business-Website/" />
 
-  <!-- Typography: Cormorant Garamond, Manrope, Noto Nastaliq Urdu, Noto Naskh Arabic -->
+  <!-- Fast Google Fonts (display=swap, trimmed weights) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Manrope:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/styles.css" />
 
-  <!-- Structured Data Schema (no fake AggregateRating included) -->
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Store",
-      "name": "Dar & Saffron",
-      "description": "International luxury storefront uniting small-batch gourmet food & beverages with curated branded perfumes.",
+      "name": "Mahdi Flourish Collection",
+      "alternateName": "MFC",
+      "slogan": "Faith • Elegance • Quality",
       "currenciesAccepted": "PKR, USD, AED, GBP"
     }
   </script>
@@ -42,14 +43,13 @@
   <main id="appMain"></main>
   <div id="footerHost"></div>
 
-  <!-- Shared Backdrop -->
   <div class="backdrop" id="dsBackdrop"></div>
 
   <!-- Slide-In Cart Drawer -->
   <aside class="drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-label="Shopping Bag">
     <div class="drawer-head">
       <div>
-        <h2 style="font-size:1.55rem;">Your Bag</h2>
+        <h2 style="font-size:1.5rem;">Your Bag</h2>
         <div id="cartDrawerCount" style="font-size:0.76rem;color:var(--color-muted);">0 items</div>
       </div>
       <button type="button" class="icon-action" id="cartCloseBtn" aria-label="Close bag">
@@ -60,7 +60,7 @@
     <div class="drawer-foot" id="cartDrawerFoot" style="display:none;"></div>
   </aside>
 
-  <!-- Universal Quick View / Locale / Zoom Modal -->
+  <!-- Quick View / Locale / Zoom Modal -->
   <div class="modal" id="dsModal" role="dialog" aria-modal="true">
     <div class="modal-box">
       <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close dialog">
@@ -70,12 +70,12 @@
     </div>
   </div>
 
-  <!-- Instant Search Overlay -->
+  <!-- Debounced Instant Search Overlay -->
   <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search store">
     <div class="container">
-      <div style="display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--color-line-strong);padding-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:12px;border-bottom:1.5px solid var(--color-emerald);padding-bottom:12px;">
         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="globalSearchInput" type="search" placeholder="Search honey, saffron, oud, rose, tea, brand..." style="flex:1;border:none;background:transparent;font-family:var(--font-display);font-size:1.75rem;outline:none;" />
+        <input id="globalSearchInput" type="search" placeholder="Search hijab, books, perfumes, dresses, bags..." style="flex:1;border:none;background:transparent;font-family:var(--font-display);font-size:1.65rem;outline:none;" />
         <button type="button" class="icon-action" id="searchCloseBtn" aria-label="Close search">
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
@@ -93,7 +93,7 @@
   <!-- Floating WhatsApp Button -->
   <a class="whatsapp-fab" id="whatsappFab" href="https://wa.me/923000000000" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"></a>
 
-  <!-- Cookie / Local Storage Consent Banner -->
+  <!-- Cookie Consent Banner -->
   <div class="cookie-banner" id="cookieBanner" style="display:none;" role="region" aria-label="Privacy notice"></div>
 
   <!-- Toast -->

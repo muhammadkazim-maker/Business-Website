@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Dar & Saffron — Application Bootstrap & Global Event Orchestration
+   Mahdi Flourish Collection (MFC) — App Bootstrap & Crash-Proof Orchestration
+   Debounced search (150ms), rAF-throttled passive scroll, safe route fallback.
    ========================================================================== */
 
 window.DSApp = (function () {
@@ -8,22 +9,14 @@ window.DSApp = (function () {
   const Router = window.DSRouter;
   const I = window.DSIcons;
 
-  function syncAnnouncementHeight() {
-    const ann = document.querySelector('.announcement');
-    if (ann) {
-      document.documentElement.style.setProperty('--announcement-h', `${Math.ceil(ann.getBoundingClientRect().height)}px`);
-    }
-  }
+  let searchTimer = null;
+  let scrollTicking = false;
 
   function closeOverlays() {
-    document.getElementById('cartDrawer')?.classList.remove('open');
-    document.getElementById('dsModal')?.classList.remove('open');
-    document.getElementById('searchOverlay')?.classList.remove('open');
-    document.getElementById('mobileMenu')?.classList.remove('open');
-    document.getElementById('megaMenu')?.classList.remove('open');
-    document.getElementById('dsBackdrop')?.classList.remove('open');
+    ['cartDrawer', 'dsModal', 'searchOverlay', 'mobileMenu', 'dsBackdrop'].forEach((id) => {
+      document.getElementById(id)?.classList.remove('open');
+    });
     document.body.classList.remove('no-scroll');
-    syncHeaderScroll();
   }
 
   function openCart() {
@@ -36,8 +29,7 @@ window.DSApp = (function () {
 
   function openSearch() {
     closeOverlays();
-    const ov = document.getElementById('searchOverlay');
-    ov?.classList.add('open');
+    document.getElementById('searchOverlay')?.classList.add('open');
     document.body.classList.add('no-scroll');
     setTimeout(() => document.getElementById('globalSearchInput')?.focus(), 60);
     renderSearchResults('');
@@ -46,33 +38,34 @@ window.DSApp = (function () {
   function renderSearchResults(q) {
     const out = document.getElementById('globalSearchResults');
     if (!out) return;
-    const term = q.trim().toLowerCase();
+    const term = String(q || '').trim().toLowerCase();
     const list = Store.getProducts().filter((p) => {
+      if (!p || !Array.isArray(p.variants) || !p.variants.length) return false;
       if (!term) return p.isFeatured;
       return (
-        p.name.toLowerCase().includes(term) ||
-        p.brand.toLowerCase().includes(term) ||
-        p.category.toLowerCase().includes(term) ||
-        p.subtitle.toLowerCase().includes(term) ||
-        (p.perfumeMeta?.family || '').toLowerCase().includes(term) ||
-        (p.perfumeMeta?.pyramid?.top || []).join(' ').toLowerCase().includes(term) ||
-        (p.perfumeMeta?.pyramid?.heart || []).join(' ').toLowerCase().includes(term) ||
-        (p.perfumeMeta?.pyramid?.base || []).join(' ').toLowerCase().includes(term)
+        (p.name || '').toLowerCase().includes(term) ||
+        (p.brand || '').toLowerCase().includes(term) ||
+        (p.category || '').toLowerCase().includes(term) ||
+        (p.subtitle || '').toLowerCase().includes(term) ||
+        (p.perfumeMeta?.family || '').toLowerCase().includes(term)
       );
-    }).slice(0, 8);
+    }).slice(0, 10);
 
     out.innerHTML = list.length
-      ? list.map((p) => `
-        <a href="#/product/${UI.esc(p.slug)}" class="mega-card" data-close-overlay style="display:flex;align-items:center;gap:12px;padding:10px;">
-          <div style="width:54px;height:68px;flex-shrink:0;overflow:hidden;border-radius:var(--radius-xs);background:var(--color-ivory-deep);">
-            ${p.image ? `<img src="${UI.esc(p.image)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : `<div class="perfume-placeholder" style="padding:4px;--ph-bg:${UI.esc(p.placeholderTint || '#2E1A2B')}">${I.get('flacon', 18)}</div>`}
-          </div>
-          <div>
-            <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-muted);">${UI.esc(p.brand)}</div>
-            <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:600;color:var(--color-charcoal);">${UI.esc(p.name)}</div>
-            <div style="font-size:0.78rem;font-weight:600;" class="tabular">${UI.esc(window.DSI18n.formatVariantPrice(p.variants[0]))}</div>
-          </div>
-        </a>`).join('')
+      ? list.map((p) => {
+          const cat = UI.getCat(p.category);
+          return `
+            <a href="#/product/${UI.esc(p.slug || p.id)}" class="search-item" data-close-overlay>
+              <div style="width:52px;height:66px;flex-shrink:0;overflow:hidden;border-radius:8px;background:var(--color-ivory-deep);">
+                ${p.image ? `<img src="${UI.esc(p.image)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" />` : `<div class="mfc-placeholder" style="padding:4px;--ph-bg:${UI.esc(p.placeholderTint || cat.tint)}"><span class="ph-icon">${I.get(p.placeholderIcon || cat.icon, 20)}</span></div>`}
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-muted);">${UI.esc(cat.name)}</div>
+                <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:600;color:var(--color-charcoal);line-height:1.2;">${UI.esc(p.name)}</div>
+                <div style="font-size:0.78rem;font-weight:700;color:var(--color-emerald);" class="tabular">${UI.esc(window.DSI18n.formatVariantPrice(p.variants[0]))}</div>
+              </div>
+            </a>`;
+        }).join('')
       : `<div style="grid-column:1/-1;text-align:center;color:var(--color-muted);padding:32px;">No matches found for “${UI.esc(q)}”.</div>`;
   }
 
@@ -91,52 +84,43 @@ window.DSApp = (function () {
 
   function observeReveals() {
     const els = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window)) {
-      els.forEach((e) => e.classList.add('in'));
-      return;
-    }
+    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
     const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-      });
-    }, { threshold: 0.08 });
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { threshold: 0.06 });
     els.forEach((e) => io.observe(e));
   }
 
   function syncHeaderScroll() {
-    const hdr = document.getElementById('siteHeader');
-    if (!hdr) return;
-    const isHome = hdr.classList.contains('over-hero');
-    const scrolled = window.scrollY > 40;
-    hdr.classList.toggle('scrolled', scrolled);
-    if (isHome) hdr.classList.toggle('solid', scrolled);
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(() => {
+      document.getElementById('siteHeader')?.classList.toggle('scrolled', window.scrollY > 18);
+      scrollTicking = false;
+    });
   }
 
   function renderMobileMenu() {
     const brand = Store.getBrand();
-    const T = (k) => window.DSI18n.t(k);
+    const T = (k, fb) => window.DSI18n.t(k, fb);
     const el = document.getElementById('mobileMenu');
     if (!el) return;
+    const navItems = window.DSConfig.navItems || [];
     el.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div class="header-brand" style="color:var(--color-ivory);">
-          <span class="brand-seal">${UI.esc(brand.monogram)}</span>
-          <span class="brand-wordmark"><strong>${UI.esc(brand.name)}</strong><span>${UI.esc(brand.tagline)}</span></span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div style="background:#FFFFFF;padding:5px 10px;border-radius:10px;display:inline-flex;">
+          <img src="${UI.esc(brand.logo)}" alt="${UI.esc(brand.name)}" style="height:34px;width:auto;object-fit:contain;" />
         </div>
-        <button type="button" class="icon-action" style="color:var(--color-ivory);" data-close-overlay aria-label="Close">${I.get('x', 24)}</button>
+        <button type="button" class="icon-action" style="color:#FFFFFF;" data-close-overlay aria-label="Close">${I.get('x', 24)}</button>
       </div>
-      <nav style="display:flex;flex-direction:column;gap:4px;">
-        <a href="#/" data-close-overlay>Home</a>
-        <a href="#/shop/food" data-close-overlay>${UI.esc(T('nav.food'))}</a>
-        <a href="#/shop/perfumes" data-close-overlay>${UI.esc(T('nav.perfumes'))}</a>
-        <a href="#/shop/gifts" data-close-overlay>${UI.esc(T('nav.gifts'))}</a>
+      <nav style="display:flex;flex-direction:column;gap:2px;">
+        ${navItems.map((item) => `<a href="${item.href}" data-close-overlay>${UI.esc(T(`nav.${item.key}`, item.label))}</a>`).join('')}
         <a href="#/scent-finder" data-close-overlay>${UI.esc(T('nav.scentFinder'))}</a>
         <a href="#/gift-builder" data-close-overlay>${UI.esc(T('nav.giftBuilder'))}</a>
-        <a href="#/about" data-close-overlay>${UI.esc(T('nav.ourStory'))}</a>
         <a href="#/account" data-close-overlay>${UI.esc(T('nav.account'))}</a>
         <a href="#/admin" data-close-overlay>${UI.esc(T('nav.admin'))}</a>
       </nav>
-      <button type="button" class="btn btn-gold" id="mobLocaleBtn">${I.get('globe', 16)} Region · ${Store.state.country} · ${Store.state.lang.toUpperCase()} · ${Store.state.currency}</button>`;
+      <button type="button" class="btn btn-gold" id="mobLocaleBtn">${I.get('globe', 16)} ${UI.esc(Store.state.country)} · ${UI.esc(Store.state.lang.toUpperCase())} · ${UI.esc(Store.state.currency)}</button>`;
     el.querySelector('#mobLocaleBtn')?.addEventListener('click', () => { closeOverlays(); UI.renderLocaleModal(); });
   }
 
@@ -166,98 +150,80 @@ window.DSApp = (function () {
         <button type="button" class="btn btn-outline-light btn-sm" id="cookieDecline">${UI.esc(window.DSI18n.t('cookie.decline'))}</button>
         <button type="button" class="btn btn-gold btn-sm" id="cookieAccept">${UI.esc(window.DSI18n.t('cookie.accept'))}</button>
       </div>`;
-    el.querySelector('#cookieAccept').addEventListener('click', () => { Store.state.cookieConsent = 'all'; Store.emit(); el.style.display = 'none'; });
-    el.querySelector('#cookieDecline').addEventListener('click', () => { Store.state.cookieConsent = 'essential'; Store.emit(); el.style.display = 'none'; });
+    el.querySelector('#cookieAccept')?.addEventListener('click', () => { Store.state.cookieConsent = 'all'; Store.emit(); el.style.display = 'none'; });
+    el.querySelector('#cookieDecline')?.addEventListener('click', () => { Store.state.cookieConsent = 'essential'; Store.emit(); el.style.display = 'none'; });
   }
 
   function renderRoute() {
-    window.DSI18n.applyDocumentDirection();
-    const route = Router.parse();
-    const first = route.segments[0] || '';
-    const isHome = first === '';
+    try {
+      window.DSI18n.applyDocumentDirection();
+      const route = Router.parse();
+      const first = route.segments[0] || '';
+      const isHome = first === '';
 
-    document.getElementById('headerHost').innerHTML = UI.renderHeader(isHome);
-    document.getElementById('footerHost').innerHTML = UI.renderFooter();
+      document.getElementById('headerHost').innerHTML = UI.renderHeader(route);
+      document.getElementById('footerHost').innerHTML = UI.renderFooter();
 
-    let viewKey = 'home';
-    if (first === 'shop') viewKey = 'shop';
-    else if (first === 'product') viewKey = 'product';
-    else if (first === 'scent-finder') viewKey = 'scentFinder';
-    else if (first === 'gift-builder') viewKey = 'giftBuilder';
-    else if (first === 'checkout') viewKey = 'checkout';
-    else if (first === 'account') viewKey = 'account';
-    else if (first === 'admin') viewKey = 'admin';
-    else if (['about', 'contact', 'faq', 'shipping', 'returns', 'privacy', 'terms'].includes(first)) viewKey = first;
-    else if (!isHome) viewKey = 'notFound';
+      let viewKey = 'home';
+      if (first === 'shop') viewKey = 'shop';
+      else if (first === 'product') viewKey = 'product';
+      else if (first === 'scent-finder') viewKey = 'scentFinder';
+      else if (first === 'gift-builder') viewKey = 'giftBuilder';
+      else if (first === 'checkout') viewKey = 'checkout';
+      else if (first === 'account') viewKey = 'account';
+      else if (first === 'admin') viewKey = 'admin';
+      else if (['about', 'contact', 'faq', 'shipping', 'returns', 'privacy', 'terms'].includes(first)) viewKey = first;
+      else if (!isHome) viewKey = 'notFound';
 
-    const viewFn = window.DSViews[viewKey] || window.DSViews.notFound;
-    document.getElementById('appMain').innerHTML = viewFn(route);
+      const viewFn = window.DSViews?.[viewKey] || window.DSViews?.notFound;
+      document.getElementById('appMain').innerHTML = typeof viewFn === 'function' ? viewFn(route) : '<div class="container section"><h1>Mahdi Flourish Collection</h1></div>';
 
-    /* Update dynamic SEO title */
-    const bName = Store.getBrand().name;
-    document.title = isHome ? `${bName} — Fine Pantry & Curated Perfumery` : `${viewKey.toUpperCase()} · ${bName}`;
+      const b = Store.getBrand();
+      document.title = isHome ? `${b.name} (${b.shortName}) — ${b.tagline}` : `${first.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} · ${b.name}`;
 
-    /* Hook view JS */
-    if (window.DSViewHooks?.[viewKey]) window.DSViewHooks[viewKey](route);
+      if (typeof window.DSViewHooks?.[viewKey] === 'function') window.DSViewHooks[viewKey](route);
 
-    /* Wire header controls */
-    document.getElementById('openCartBtn')?.addEventListener('click', openCart);
-    document.getElementById('openSearchBtn')?.addEventListener('click', openSearch);
-    document.getElementById('openLocaleBtn')?.addEventListener('click', UI.renderLocaleModal);
-    document.getElementById('footerLocaleBtn')?.addEventListener('click', UI.renderLocaleModal);
-    document.getElementById('openMobileMenuBtn')?.addEventListener('click', () => {
-      renderMobileMenu();
-      document.getElementById('mobileMenu')?.classList.add('open');
-      document.body.classList.add('no-scroll');
-    });
-
-    /* Mega menu */
-    const mega = document.getElementById('megaMenu');
-    document.querySelectorAll('[data-mega]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const world = btn.dataset.mega;
-        if (mega.classList.contains('open') && mega.dataset.world === world) {
-          mega.classList.remove('open');
-        } else {
-          mega.innerHTML = UI.renderMegaMenu(world);
-          mega.dataset.world = world;
-          mega.classList.add('open');
-        }
+      document.getElementById('openCartBtn')?.addEventListener('click', openCart);
+      document.getElementById('openSearchBtn')?.addEventListener('click', openSearch);
+      document.getElementById('openLocaleBtn')?.addEventListener('click', UI.renderLocaleModal);
+      document.getElementById('openMobileMenuBtn')?.addEventListener('click', () => {
+        renderMobileMenu();
+        document.getElementById('mobileMenu')?.classList.add('open');
+        document.body.classList.add('no-scroll');
       });
-    });
 
-    /* WhatsApp FAB — hidden on checkout, admin & gift builder to prevent button collisions */
-    const wa = document.getElementById('whatsappFab');
-    if (wa) {
-      wa.href = `https://wa.me/${Store.getBrand().whatsappNumber}`;
-      wa.innerHTML = I.get('message', 22);
-      wa.style.display = ['checkout', 'admin', 'gift-builder'].includes(first) ? 'none' : 'inline-flex';
+      const wa = document.getElementById('whatsappFab');
+      if (wa) {
+        wa.href = `https://wa.me/${b.whatsappNumber}`;
+        wa.innerHTML = I.get('message', 22);
+        wa.style.display = ['checkout', 'admin', 'gift-builder'].includes(first) ? 'none' : 'inline-flex';
+      }
+
+      renderBottomBar(route.path);
+      renderCookieBanner();
+      syncHeaderScroll();
+      observeReveals();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch (err) {
+      console.error('Route render recovered:', err);
+      const main = document.getElementById('appMain');
+      if (main && window.DSViews?.notFound) main.innerHTML = window.DSViews.notFound();
     }
-
-    renderBottomBar(route.path);
-    renderCookieBanner();
-    syncAnnouncementHeight();
-    syncHeaderScroll();
-    observeReveals();
-    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function bindGlobal() {
     window.addEventListener('hashchange', () => { closeOverlays(); renderRoute(); });
     window.addEventListener('ds:route', () => { closeOverlays(); renderRoute(); });
     window.addEventListener('scroll', syncHeaderScroll, { passive: true });
-    window.addEventListener('resize', syncAnnouncementHeight, { passive: true });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlays(); });
 
-    /* Global click delegation */
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-close-overlay]')) { closeOverlays(); return; }
       const wishBtn = e.target.closest('[data-wish]');
       if (wishBtn) {
         const added = Store.toggleWishlist(wishBtn.dataset.wish);
         wishBtn.classList.toggle('active', added);
-        wishBtn.innerHTML = I.get(added ? 'heart-filled' : 'heart', 16);
+        wishBtn.innerHTML = I.get(added ? 'heart-filled' : 'heart', 15);
         UI.toast(added ? 'Saved to wishlist' : 'Removed from wishlist');
         return;
       }
@@ -265,26 +231,21 @@ window.DSApp = (function () {
       if (qvBtn) { UI.renderQuickView(qvBtn.dataset.qv); return; }
       const qaBtn = e.target.closest('[data-qadd]');
       if (qaBtn) {
-        if (Store.addToCart(qaBtn.dataset.qadd, qaBtn.dataset.var, 1)) {
-          UI.toast('Added to bag');
-          openCart();
-        }
+        if (Store.addToCart(qaBtn.dataset.qadd, qaBtn.dataset.var, 1)) { UI.toast('Added to bag'); openCart(); }
         return;
       }
       const navTarget = e.target.closest('[data-nav]');
-      if (navTarget) { Router.go(navTarget.dataset.nav); return; }
-
-      /* Click outside mega menu closes it */
-      if (!e.target.closest('#megaMenu') && !e.target.closest('[data-mega]')) {
-        document.getElementById('megaMenu')?.classList.remove('open');
-      }
+      if (navTarget) { Router.go(navTarget.dataset.nav); }
     });
 
     document.getElementById('dsBackdrop')?.addEventListener('click', closeOverlays);
     document.getElementById('cartCloseBtn')?.addEventListener('click', closeOverlays);
     document.getElementById('modalCloseBtn')?.addEventListener('click', closeOverlays);
     document.getElementById('searchCloseBtn')?.addEventListener('click', closeOverlays);
-    document.getElementById('globalSearchInput')?.addEventListener('input', (e) => renderSearchResults(e.target.value));
+    document.getElementById('globalSearchInput')?.addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => renderSearchResults(e.target.value), 150);
+    });
 
     Store.subscribe(() => {
       updateHeaderBadges();

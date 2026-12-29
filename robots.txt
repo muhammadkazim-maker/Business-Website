@@ -4,4 +4,4 @@ Disallow: /#/admin
 Disallow: /#/checkout
 Disallow: /#/account
 
-Sitemap: https://muhammadkazim-maker.github.io/Business-Website/sitemap.xml
+Sitemap: https://business-website.workers.dev/sitemap.xml

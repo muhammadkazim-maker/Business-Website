@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Dar & Saffron — Full Client-Side Admin Console
+   Mahdi Flourish Collection (MFC) — Full Client-Side Admin Console
    Dashboard · Products & CSV Import · Orders · Customers · Coupons ·
    Shipping Zones · Currencies · Payment Gateways · Staff · Live Content Editor
    ========================================================================== */
@@ -41,7 +41,7 @@ window.DSViews.admin = function (route) {
       <div class="panel-box">
         <h3 style="font-size:1.4rem;margin-bottom:12px;">Low-Stock &amp; Restock Watchlist</h3>
         ${lowStock.length ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>Product</th><th>World</th><th>Stock</th><th>Status</th></tr></thead><tbody>
-          ${lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.world)}</td><td>${p.stock}</td><td><span class="badge ${p.stock <= 0 ? 'badge-danger' : 'badge-gold'}">${p.stock <= 0 ? 'Out of Stock' : 'Low'}</span></td></tr>`).join('')}
+          ${lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.stock}</td><td><span class="badge ${p.stock <= 0 ? 'badge-danger' : 'badge-gold'}">${p.stock <= 0 ? 'Out of Stock' : 'Low'}</span></td></tr>`).join('')}
         </tbody></table></div>` : `<p style="color:var(--color-muted);">All products are well stocked.</p>`}
       </div>
       <div class="panel-box" style="margin-top:20px;">
@@ -56,8 +56,8 @@ window.DSViews.admin = function (route) {
     body = `
       <div class="panel-box" style="margin-bottom:20px;">
         <h3 style="font-size:1.4rem;margin-bottom:8px;">CSV Bulk Import</h3>
-        <p style="font-size:var(--text-xs);color:var(--color-muted);margin-bottom:10px;">Paste rows: <code>Name,Brand,World(food|perfume),PricePKR,Stock</code></p>
-        <textarea id="csvInput" class="textarea" placeholder="Pistachio Baklava Tin,Oasis Table,food,4200,15"></textarea>
+        <p style="font-size:var(--text-xs);color:var(--color-muted);margin-bottom:10px;">Paste rows: <code>Name,Brand,Category(hijab|books|cosmetics|perfumes|food-items|dresses|tabarrukat|bags|banners),PricePKR,Stock</code></p>
+        <textarea id="csvInput" class="textarea" placeholder="Emerald Chiffon Stole,MFC Modesty,hijab,1850,15"></textarea>
         <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;" id="importCsvBtn">${I.get('upload', 14)} Import Rows</button>
       </div>
       <div class="panel-box">
@@ -161,15 +161,13 @@ window.DSViews.admin = function (route) {
   }
 
   return `
-    <div class="page-top-space">
-      <div class="page-banner"><div class="container"><h1>Admin Console</h1><p>Client-side management preview — requires protected server-side authentication &amp; database in production.</p></div></div>
-      <div class="container admin-layout">
+    <div class="page-banner"><div class="container"><h1>MFC Admin Console</h1><p>Client-side management preview — requires protected server-side authentication &amp; database in production.</p></div></div>
+    <div class="container admin-layout">
         <nav class="admin-nav">
           ${tabs.map(([id, icon, label]) => `<a href="#/admin?tab=${id}" class="admin-tab ${tab === id ? 'active' : ''}">${I.get(icon, 15)} ${esc(label)}</a>`).join('')}
         </nav>
         <div>${body}</div>
-      </div>
-    </div>`;
+      </div>`;
 };
 
 window.DSViewHooks.admin = function () {

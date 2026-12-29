@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Dar & Saffron — 3-Step Country-Aware Guest Checkout
+   Mahdi Flourish Collection (MFC) — 3-Step Country-Aware Guest Checkout
    - Dynamic address labels & dial code by country
    - Per-product country restriction blocking
    - COD shown ONLY in enabled countries
@@ -13,19 +13,15 @@ window.DSViews.checkout = function () {
   const sum = window.DSStore.getCartSummary();
   if (!sum.items.length) {
     return `
-      <div class="page-top-space">
-        <div class="container section" style="text-align:center;max-width:560px;">
-          <h1 style="font-size:2.4rem;margin-bottom:10px;">Your bag is empty</h1>
-          <p style="margin-bottom:24px;color:var(--color-muted);">Add a gourmet provision, perfume, or gift box before checking out.</p>
-          <a href="#/shop" class="btn btn-primary">Explore Collection</a>
-        </div>
+      <div class="container section" style="text-align:center;max-width:560px;">
+        <h1 style="font-size:2.3rem;margin-bottom:10px;">Your bag is empty</h1>
+        <p style="margin-bottom:24px;color:var(--color-muted);">Add an item from Mahdi Flourish Collection before checking out.</p>
+        <a href="#/shop" class="btn btn-primary">Explore Collection</a>
       </div>`;
   }
   return `
-    <div class="page-top-space">
-      <div class="page-banner"><div class="container"><h1>Checkout</h1><p>3-step guest checkout with transparent shipping, tax &amp; country eligibility checks.</p></div></div>
-      <div class="container section" id="checkoutRoot"></div>
-    </div>`;
+    <div class="page-banner"><div class="container"><h1>Checkout</h1><p>3-step guest checkout with transparent shipping, tax &amp; country eligibility checks.</p></div></div>
+    <div class="container section" id="checkoutRoot"></div>`;
 };
 
 window.DSViewHooks.checkout = function () {

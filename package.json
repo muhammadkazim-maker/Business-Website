@@ -2,8 +2,8 @@
   "name": "business-website",
   "private": true,
   "version": "1.0.0",
-  "description": "Dar & Saffron — Zero-build luxury static storefront for Cloudflare Workers Static Assets & GitHub Pages",
+  "description": "Mahdi Flourish Collection (MFC) - Faith, Elegance, Quality. Zero-build static storefront for Cloudflare Workers.",
   "scripts": {
-    "build": "echo \"Static site ready — no build step required\""
+    "build": "echo Static site ready - no build step required"
   }
 }

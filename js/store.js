@@ -1,16 +1,18 @@
 /* ==========================================================================
-   Dar & Saffron — Reactive Client-Side State Store (localStorage persisted)
-   Honest note: Production requires a secure backend DB, server-side pricing,
-   hashed passwords, rate limiting, and signed admin sessions.
+   Mahdi Flourish Collection (MFC) — Crash-Proof Reactive State Store
+   Key migrated to `mfc_store_v2` so returning browsers never load stale data.
+   All localStorage reads/writes wrapped in try/catch with safe defaults.
    ========================================================================== */
 
 (function () {
-  const KEY = 'dar_saffron_store_v2';
+  const KEY = 'mfc_store_v2';
   const listeners = new Set();
 
   function loadRaw() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(KEY) || '{}');
+      const raw = window.localStorage?.getItem(KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
       return parsed && typeof parsed === 'object' ? parsed : {};
     } catch (_) {
       return {};
@@ -20,108 +22,111 @@
   const saved = loadRaw();
 
   const state = {
-    lang: saved.lang || 'en',
+    lang: saved.lang && window.DSLocales?.[saved.lang] ? saved.lang : 'en',
     currency: saved.currency || 'PKR',
     country: saved.country || 'PK',
     cart: Array.isArray(saved.cart) ? saved.cart : [],
     wishlist: Array.isArray(saved.wishlist) ? saved.wishlist : [],
     recentlyViewed: Array.isArray(saved.recentlyViewed) ? saved.recentlyViewed : [],
-    appliedCoupon: saved.appliedCoupon || null,
-    orderNote: saved.orderNote || '',
+    appliedCoupon: typeof saved.appliedCoupon === 'string' ? saved.appliedCoupon : null,
+    orderNote: typeof saved.orderNote === 'string' ? saved.orderNote : '',
     cookieConsent: saved.cookieConsent || null,
     newsletter: Array.isArray(saved.newsletter) ? saved.newsletter : [],
     stockAlerts: Array.isArray(saved.stockAlerts) ? saved.stockAlerts : [],
     orders: Array.isArray(saved.orders) ? saved.orders : [],
     customers: Array.isArray(saved.customers) ? saved.customers : [],
     currentUser: saved.currentUser || null,
-    /* Admin editable overrides */
-    brandOverrides: saved.brandOverrides || {},
+    brandOverrides: saved.brandOverrides && typeof saved.brandOverrides === 'object' ? saved.brandOverrides : {},
     currencyOverrides: saved.currencyOverrides || null,
     countryOverrides: saved.countryOverrides || null,
     couponOverrides: saved.couponOverrides || null,
-    productOverrides: saved.productOverrides || null,
-    announcementOverride: saved.announcementOverride || '',
-    heroTitleOverride: saved.heroTitleOverride || '',
-    heroSubtitleOverride: saved.heroSubtitleOverride || ''
+    productOverrides: Array.isArray(saved.productOverrides) ? saved.productOverrides : null,
+    announcementOverride: typeof saved.announcementOverride === 'string' ? saved.announcementOverride : '',
+    heroTitleOverride: typeof saved.heroTitleOverride === 'string' ? saved.heroTitleOverride : '',
+    heroSubtitleOverride: typeof saved.heroSubtitleOverride === 'string' ? saved.heroSubtitleOverride : ''
   };
 
   function persist() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      window.localStorage?.setItem(KEY, JSON.stringify(state));
     } catch (_) {}
   }
 
   function emit() {
     persist();
-    listeners.forEach((fn) => fn(state));
+    listeners.forEach((fn) => {
+      try { fn(state); } catch (_) {}
+    });
   }
 
   function getProducts() {
-    return state.productOverrides || window.DSProducts;
+    return Array.isArray(state.productOverrides) ? state.productOverrides : (window.DSProducts || []);
   }
 
   function getCurrencies() {
-    return state.currencyOverrides || window.DSConfig.currencies;
+    return state.currencyOverrides || window.DSConfig?.currencies || {};
   }
 
   function getCountries() {
-    return state.countryOverrides || window.DSConfig.countries;
+    return state.countryOverrides || window.DSConfig?.countries || {};
   }
 
   function getCoupons() {
-    return state.couponOverrides || window.DSConfig.defaultCoupons;
+    return state.couponOverrides || window.DSConfig?.defaultCoupons || [];
   }
 
   function getBrand() {
-    return { ...window.DSConfig.brand, ...(state.brandOverrides || {}) };
+    return { ...(window.DSConfig?.brand || {}), ...(state.brandOverrides || {}) };
   }
 
   function getProductById(id) {
-    return getProducts().find((p) => p.id === id) || null;
+    return getProducts().find((p) => p && p.id === id) || null;
   }
 
   function getProductBySlug(slug) {
-    return getProducts().find((p) => p.slug === slug || p.id === slug) || null;
+    return getProducts().find((p) => p && (p.slug === slug || p.id === slug)) || null;
   }
 
   function getCartSummary() {
     const I = window.DSI18n;
-    const countryObj = getCountries()[state.country] || getCountries().PK;
-    const curCode = state.currency;
+    const countries = getCountries();
+    const countryObj = countries[state.country] || countries.PK || { code: 'PK', name: 'Pakistan', shippingPKR: 350, freeOverPKR: 10000, taxRate: 0, codEnabled: true, dialCode: '+92', etaDays: '2–4 business days', regionLabel: 'Province', postalLabel: 'Postal Code', dutyNotice: '' };
+    const curCode = state.currency || 'PKR';
 
     const items = state.cart
       .map((entry) => {
+        if (!entry) return null;
         if (entry.customBox) {
-          const unit = I.convertFromPKR(entry.pricePKR, curCode);
+          const unit = I.convertFromPKR(entry.pricePKR || 0, curCode);
           return {
             ...entry,
             unitDisplay: unit,
-            lineDisplay: Number((unit * entry.qty).toFixed(curCode === 'PKR' ? 0 : 2)),
-            linePKR: entry.pricePKR * entry.qty,
+            lineDisplay: Number((unit * (entry.qty || 1)).toFixed(curCode === 'PKR' ? 0 : 2)),
+            linePKR: (entry.pricePKR || 0) * (entry.qty || 1),
             restricted: false
           };
         }
         const product = getProductById(entry.productId);
-        if (!product) return null;
+        if (!product || !Array.isArray(product.variants) || !product.variants.length) return null;
         const variant = product.variants.find((v) => v.id === entry.variantId) || product.variants[0];
         const unit = I.getVariantPrice(variant);
-        const unitPKR = Number(variant.prices.PKR || 0);
+        const unitPKR = Number(variant?.prices?.PKR || 0);
         const restricted = Array.isArray(product.restrictedCountries) && product.restrictedCountries.includes(state.country);
         return {
           ...entry,
           product,
           variant,
           unitDisplay: unit,
-          lineDisplay: Number((unit * entry.qty).toFixed(curCode === 'PKR' ? 0 : 2)),
-          linePKR: unitPKR * entry.qty,
+          lineDisplay: Number((unit * (entry.qty || 1)).toFixed(curCode === 'PKR' ? 0 : 2)),
+          linePKR: unitPKR * (entry.qty || 1),
           restricted
         };
       })
       .filter(Boolean);
 
-    const count = items.reduce((s, i) => s + i.qty, 0);
-    const subtotalPKR = items.reduce((s, i) => s + i.linePKR, 0);
-    const subtotalDisplay = items.reduce((s, i) => s + i.lineDisplay, 0);
+    const count = items.reduce((s, i) => s + (i.qty || 0), 0);
+    const subtotalPKR = items.reduce((s, i) => s + (i.linePKR || 0), 0);
+    const subtotalDisplay = items.reduce((s, i) => s + (i.lineDisplay || 0), 0);
 
     let discountPKR = 0;
     let couponError = null;
@@ -144,22 +149,9 @@
     const restrictedItems = items.filter((i) => i.restricted);
 
     return {
-      items,
-      count,
-      subtotalPKR,
-      subtotalDisplay,
-      discountPKR,
-      discountDisplay,
-      couponError,
-      shippingPKR,
-      shippingDisplay,
-      taxPKR,
-      taxDisplay,
-      totalDisplay,
-      freeShipping,
-      countryObj,
-      restrictedItems,
-      hasRestricted: restrictedItems.length > 0
+      items, count, subtotalPKR, subtotalDisplay, discountPKR, discountDisplay, couponError,
+      shippingPKR, shippingDisplay, taxPKR, taxDisplay, totalDisplay, freeShipping,
+      countryObj, restrictedItems, hasRestricted: restrictedItems.length > 0
     };
   }
 
@@ -179,7 +171,7 @@
     getProductBySlug,
     getCartSummary,
     setLang(lang) {
-      if (!window.DSLocales[lang]) return;
+      if (!window.DSLocales?.[lang]) return;
       state.lang = lang;
       window.DSI18n.applyDocumentDirection();
       emit();
@@ -193,31 +185,30 @@
       const c = getCountries()[code];
       if (!c) return;
       state.country = code;
-      if (c.defaultCurrency && getCurrencies()[c.defaultCurrency]) {
-        state.currency = c.defaultCurrency;
-      }
+      if (c.defaultCurrency && getCurrencies()[c.defaultCurrency]) state.currency = c.defaultCurrency;
       emit();
     },
     addToCart(productId, variantId, qty = 1) {
       const product = getProductById(productId);
-      if (!product) return false;
+      if (!product || !Array.isArray(product.variants) || !product.variants.length) return false;
       const variant = product.variants.find((v) => v.id === variantId) || product.variants[0];
-      if (!variant || variant.stock <= 0) return false;
+      if (!variant || (variant.stock || 0) <= 0) return false;
       const existing = state.cart.find((i) => !i.customBox && i.productId === productId && i.variantId === variant.id);
       if (existing) existing.qty = Math.min(variant.stock, existing.qty + qty);
-      else state.cart.push({ key: `${productId}__${variant.id}`, productId, variantId: variant.id, qty: Math.min(variant.stock, qty) });
+      else state.cart.push({ key: `${productId}__${variant.id}`, productId, variantId: variant.id, qty: Math.min(variant.stock, Math.max(1, qty)) });
       emit();
       return true;
     },
     addCustomGiftBox(box) {
+      if (!box) return;
       state.cart.push({
         key: `giftbox_${Date.now()}`,
         customBox: true,
-        name: box.name,
-        summary: box.summary,
-        wrap: box.wrap,
-        message: box.message,
-        pricePKR: box.pricePKR,
+        name: box.name || 'Custom Gift Box',
+        summary: box.summary || '',
+        wrap: box.wrap || 'Standard',
+        message: box.message || '',
+        pricePKR: Number(box.pricePKR) || 0,
         qty: 1,
         image: 'assets/images/gift-box.jpg'
       });
@@ -226,7 +217,7 @@
     updateCartQty(key, delta) {
       const idx = state.cart.findIndex((i) => i.key === key);
       if (idx === -1) return;
-      const next = state.cart[idx].qty + delta;
+      const next = (state.cart[idx].qty || 1) + delta;
       if (next <= 0) state.cart.splice(idx, 1);
       else state.cart[idx].qty = Math.min(20, next);
       emit();
@@ -261,22 +252,17 @@
       return idx === -1;
     },
     markViewed(id) {
+      if (!id) return;
       state.recentlyViewed = [id, ...state.recentlyViewed.filter((x) => x !== id)].slice(0, 6);
       persist();
     },
     placeOrder(orderData) {
-      const ref = `DS-${Math.floor(10000 + Math.random() * 90000)}`;
-      const record = {
-        ref,
-        date: new Date().toISOString(),
-        status: 'Order Placed',
-        timeline: ['Order Placed'],
-        ...orderData
-      };
+      const ref = `MFC-${Math.floor(10000 + Math.random() * 90000)}`;
+      const record = { ref, date: new Date().toISOString(), status: 'Order Placed', timeline: ['Order Placed'], ...(orderData || {}) };
       state.orders.unshift(record);
       if (state.currentUser) {
         const u = state.customers.find((c) => c.email === state.currentUser.email);
-        if (u) u.addresses = orderData.customer ? [orderData.customer, ...(u.addresses || []).slice(0, 3)] : u.addresses;
+        if (u && orderData?.customer) u.addresses = [orderData.customer, ...(u.addresses || []).slice(0, 3)];
       }
       this.clearCart();
       return record;
@@ -285,6 +271,7 @@
       const ord = state.orders.find((o) => o.ref === ref);
       if (!ord) return;
       ord.status = status;
+      if (!Array.isArray(ord.timeline)) ord.timeline = [];
       if (!ord.timeline.includes(status)) ord.timeline.push(status);
       emit();
     },

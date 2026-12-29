@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Dar & Saffron — Customer Account (Auth Demo, Orders, Tracking, Wishlist, Reorder)
+   Mahdi Flourish Collection (MFC) — Customer Account (Orders, Tracking, Wishlist, Reorder)
    Honest notice: Passwords & sessions require server-side hashing in production.
    ========================================================================== */
 
@@ -14,9 +14,8 @@ window.DSViews.account = function (route) {
   const wishlistProds = s.wishlist.map((id) => window.DSStore.getProductById(id)).filter(Boolean);
 
   return `
-    <div class="page-top-space">
-      <div class="page-banner"><div class="container"><h1>Your Account</h1><p>Manage orders, tracking updates, saved addresses, and your wishlist.</p></div></div>
-      <div class="container section">
+    <div class="page-banner"><div class="container"><h1>Your Account</h1><p>Manage orders, tracking updates, saved addresses, and your MFC wishlist.</p></div></div>
+    <div class="container section">
         <div class="notice" style="margin-bottom:24px;font-size:0.78rem;"><strong>Security note:</strong> This preview uses browser storage only. Before launching publicly, connect real server-side authentication with hashed passwords (bcrypt/Argon2), rate limiting, and HTTPS cookies.</div>
 
         <div class="chip-row" style="margin-bottom:24px;">
@@ -71,8 +70,7 @@ window.DSViews.account = function (route) {
                 </div>
               </form>
             </div>`}` : ''}
-      </div>
-    </div>`;
+      </div>`;
 };
 
 window.DSViewHooks.account = function () {

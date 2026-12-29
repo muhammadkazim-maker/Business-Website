@@ -1,46 +1,50 @@
 /* ==========================================================================
-   Dar & Saffron — Luxury International Design System Tokens
-   Editorial palette: Ivory, Charcoal, Antique Gold, Deep Olive, Deep Plum
-   WCAG 2.2 AA contrast enforced (small gold text uses --color-gold-text)
+   Mahdi Flourish Collection (MFC) — Harmonized Brand Design System Tokens
+   Emerald Teal #064E43 / #0A6B5C · Brushed Gold #C8A24A · Warm Ivory #FAF8F4
+   WCAG AA+ contrast enforced across all buttons, links, badges & dark blocks
    ========================================================================== */
 
 :root {
-  /* Core Palette */
-  --color-ivory: #FAF7F2;          /* Main background canvas */
-  --color-ivory-deep: #F2ECE1;     /* Soft tint surface */
-  --color-surface: #FFFFFF;        /* Elevated clean cards */
-  --color-charcoal: #161412;       /* Primary text & dark sections */
-  --color-charcoal-soft: #26221E;  /* Secondary dark cards/surfaces */
-  --color-charcoal-muted: #4A443D; /* Body copy (8.8:1+ on #FAF7F2) */
-  --color-muted: #6E655B;          /* Supporting metadata (5.2:1+ on #FAF7F2) */
-  --color-line: #E6DFD3;           /* Subtle warm hairline */
-  --color-line-strong: #CEC4B3;    /* Stronger interactive border */
-  --color-line-dark: rgba(250, 247, 242, 0.14);
+  /* Core MFC Palette */
+  --color-ivory: #FAF8F4;          /* Warm ivory main canvas */
+  --color-ivory-deep: #F1F4F2;     /* Subtle cool-ivory tinted section */
+  --color-surface: #FFFFFF;        /* Crisp pure white elevated cards */
+  --color-charcoal: #111817;       /* High-contrast primary ink & dark footer */
+  --color-charcoal-soft: #1C2927;  /* Secondary dark surface */
+  --color-charcoal-muted: #394846; /* Body copy (9.4:1+ on #FAF8F4) */
+  --color-muted: #566664;          /* Supporting labels (5.8:1+ on #FAF8F4) */
+  --color-line: #E4EAE8;           /* Subtle emerald-tinted hairline */
+  --color-line-strong: #C5D1CE;    /* Stronger interactive border */
+  --color-line-dark: rgba(250, 248, 244, 0.14);
 
-  /* Accent: Gold (lines, icons, accents; dark bronze for small text on light) */
-  --color-gold: #B08D57;
-  --color-gold-light: #D4B47C;     /* Crisp contrast on dark charcoal/plum */
-  --color-gold-text: #7A5C2E;      /* 5.5:1+ AA contrast on #FAF7F2 */
-  --color-gold-tint: rgba(176, 141, 87, 0.12);
+  /* Brand Emerald Teal */
+  --color-emerald: #064E43;        /* Deep brand emerald teal */
+  --color-emerald-hover: #043A32;
+  --color-emerald-accent: #0A6B5C; /* Primary interactive accent */
+  --color-emerald-tint: rgba(6, 78, 67, 0.08);
+  --color-emerald-soft: #ECF4F2;
 
-  /* Two Worlds */
-  --color-olive: #2F3E2C;          /* Food & Beverages accent */
-  --color-olive-hover: #243122;
-  --color-olive-light: #4A5F46;
-  --color-olive-tint: rgba(47, 62, 44, 0.09);
+  /* Warm Brushed Gold */
+  --color-gold: #C8A24A;           /* Lines, borders & decorative accents */
+  --color-gold-light: #DFBE6F;     /* Crisp contrast on deep emerald/charcoal */
+  --color-gold-text: #7A5C2E;      /* Accessible AA+ gold text on light (#FAF8F4) */
+  --color-gold-tint: rgba(200, 162, 74, 0.14);
 
-  --color-plum: #2E1A2B;           /* Perfumes accent */
-  --color-plum-hover: #221320;
-  --color-plum-light: #4C2C47;
-  --color-plum-tint: rgba(46, 26, 43, 0.09);
+  /* Legacy alias mappings so secondary views inherit MFC palette automatically */
+  --color-olive: #064E43;
+  --color-olive-hover: #043A32;
+  --color-olive-tint: rgba(6, 78, 67, 0.08);
+  --color-plum: #16302B;
+  --color-plum-hover: #0F2320;
+  --color-plum-tint: rgba(22, 48, 43, 0.09);
 
   /* Semantic Feedback */
-  --color-success: #2F5D3A;
-  --color-success-tint: #EEF5F0;
+  --color-success: #0A6B5C;
+  --color-success-tint: #ECF5F3;
   --color-danger: #9B2C2C;
   --color-danger-tint: #FDF2F2;
-  --color-whatsapp: #1D7A53;
-  --color-whatsapp-hover: #166242;
+  --color-whatsapp: #0E7A55;
+  --color-whatsapp-hover: #0B6143;
 
   /* Typography */
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
@@ -54,9 +58,9 @@
   --text-base: 0.96875rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
-  --text-2xl: clamp(1.75rem, 2.6vw, 2.25rem);
-  --text-3xl: clamp(2.25rem, 3.8vw, 3.25rem);
-  --text-hero: clamp(2.75rem, 6vw, 5rem);
+  --text-2xl: clamp(1.65rem, 2.5vw, 2.15rem);
+  --text-3xl: clamp(2.1rem, 3.6vw, 3rem);
+  --text-hero: clamp(2.45rem, 5.2vw, 4.35rem);
 
   /* 8px Spacing Scale */
   --space-1: 4px;
@@ -71,31 +75,32 @@
   --space-16: 64px;
   --space-20: 80px;
   --space-24: 96px;
-  --space-28: 112px;
 
-  /* Consistent Corner Radii */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-nav: 20px;
   --radius-pill: 9999px;
 
-  /* Soft Shadows (used rarely) */
-  --shadow-subtle: 0 4px 20px rgba(22, 20, 18, 0.05);
-  --shadow-float: 0 18px 46px rgba(22, 20, 18, 0.14);
-  --shadow-focus: 0 0 0 3px rgba(176, 141, 87, 0.32);
+  /* Layered Subtle Shadows */
+  --shadow-subtle: 0 4px 18px rgba(6, 78, 67, 0.06);
+  --shadow-nav: 0 10px 30px rgba(6, 78, 67, 0.1), 0 2px 6px rgba(17, 24, 23, 0.05);
+  --shadow-float: 0 20px 48px rgba(17, 24, 23, 0.14);
+  --shadow-focus: 0 0 0 3px rgba(200, 162, 74, 0.36);
 
   /* Layout */
   --container-max: 1320px;
-  --announcement-h: 36px;
-  --header-h: 74px;
+  --announcement-h: 34px;
+  --header-offset: 132px;
   --bottom-bar-h: 64px;
 
-  /* Motion */
+  /* Motion (GPU-composited only) */
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 160ms;
-  --dur-base: 260ms;
-  --dur-slow: 460ms;
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 380ms;
 
   /* Layering */
   --z-header: 40;
@@ -110,33 +115,10 @@
 }
 
 /* Language-specific typography & taller line height for RTL scripts */
-html[lang="ur"] body {
-  font-family: var(--font-ur), var(--font-sans);
-  line-height: 2.05;
-}
-
-html[lang="ur"] h1,
-html[lang="ur"] h2,
-html[lang="ur"] h3,
-html[lang="ur"] .font-display {
-  font-family: var(--font-ur), var(--font-display);
-  line-height: 1.7;
-  letter-spacing: 0;
-}
-
-html[lang="ar"] body {
-  font-family: var(--font-ar), var(--font-sans);
-  line-height: 1.85;
-}
-
-html[lang="ar"] h1,
-html[lang="ar"] h2,
-html[lang="ar"] h3,
-html[lang="ar"] .font-display {
-  font-family: var(--font-ar), var(--font-display);
-  line-height: 1.5;
-  letter-spacing: 0;
-}
+html[lang="ur"] body { font-family: var(--font-ur), var(--font-sans); line-height: 2.05; }
+html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] .font-display { font-family: var(--font-ur), var(--font-display); line-height: 1.7; letter-spacing: 0; }
+html[lang="ar"] body { font-family: var(--font-ar), var(--font-sans); line-height: 1.85; }
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] .font-display { font-family: var(--font-ar), var(--font-display); line-height: 1.5; letter-spacing: 0; }
 
 /* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {

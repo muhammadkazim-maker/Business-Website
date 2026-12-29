@@ -1,39 +1,49 @@
 /* ==========================================================================
-   Dar & Saffron — Clean Hash Router with Legacy Redirect Support
+   Mahdi Flourish Collection (MFC) — Safe Hash Router
+   Handles legacy aliases and prevents crashes on malformed URL hashes
    ========================================================================== */
 
 (function () {
   const LEGACY_REDIRECTS = {
     'home': '/',
     'collection': '/shop',
+    'food': '/shop/food-items',
+    'shop/food': '/shop/food-items',
+    'shop/gifts': '/shop',
     'about': '/about',
     'contact': '/contact',
     'reviews': '/about'
   };
 
   function parseHash() {
-    const raw = (window.location.hash || '#/').replace(/^#/, '');
-    if (LEGACY_REDIRECTS[raw] && !raw.startsWith('/')) {
-      return { path: LEGACY_REDIRECTS[raw], segments: LEGACY_REDIRECTS[raw].split('/').filter(Boolean), query: new URLSearchParams() };
+    try {
+      const raw = (window.location.hash || '#/').replace(/^#/, '');
+      const [pathPart, queryPart] = raw.split('?');
+      const trimmed = (pathPart || '/').replace(/^\/+|\/+$/g, '');
+      if (LEGACY_REDIRECTS[trimmed]) {
+        const dest = LEGACY_REDIRECTS[trimmed];
+        return { path: dest, segments: dest.split('/').filter(Boolean), query: new URLSearchParams(queryPart || '') };
+      }
+      const clean = '/' + trimmed;
+      return {
+        path: clean,
+        segments: clean.split('/').filter(Boolean),
+        query: new URLSearchParams(queryPart || '')
+      };
+    } catch (_) {
+      return { path: '/', segments: [], query: new URLSearchParams() };
     }
-    const [pathPart, queryPart] = raw.split('?');
-    const clean = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
-    return {
-      path: clean || '/',
-      segments: clean.split('/').filter(Boolean),
-      query: new URLSearchParams(queryPart || '')
-    };
   }
 
   window.DSRouter = {
     parse: parseHash,
     go(path) {
-      const target = path.startsWith('#') ? path : `#${path.startsWith('/') ? path : '/' + path}`;
-      if (window.location.hash === target) {
-        window.dispatchEvent(new Event('ds:route'));
-      } else {
-        window.location.hash = target;
-      }
+      try {
+        const safe = String(path || '/');
+        const target = safe.startsWith('#') ? safe : `#${safe.startsWith('/') ? safe : '/' + safe}`;
+        if (window.location.hash === target) window.dispatchEvent(new Event('ds:route'));
+        else window.location.hash = target;
+      } catch (_) {}
     }
   };
 })();
