@@ -19,22 +19,22 @@ window.DSViews.home = function () {
   const trustList = T('trust') || [];
 
   const categoryBands = [
-    { id: 'hijab',      num: '01', name: 'Hijab',      bg: '#F1F7F5', accent: '#064E43', accentSoft: 'rgba(6, 78, 67, 0.09)',    sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
-    { id: 'books',      num: '02', name: 'Books',      bg: '#FBF7EE', accent: '#8A6526', accentSoft: 'rgba(138, 101, 38, 0.1)',  sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
-    { id: 'cosmetics',  num: '03', name: 'Cosmetics',  bg: '#FAF3F2', accent: '#7D434B', accentSoft: 'rgba(125, 67, 75, 0.1)',   sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
-    { id: 'perfumes',   num: '04', name: 'Perfumes',   bg: '#F4F1F7', accent: '#4B2D4E', accentSoft: 'rgba(75, 45, 78, 0.1)',    sub: 'Long-lasting Eau de Parfum, attar oils & 2ml discovery vials.' },
-    { id: 'food-items', num: '05', name: 'Food Items', bg: '#F4F6EE', accent: '#334B31', accentSoft: 'rgba(51, 75, 49, 0.1)',    sub: 'Raw Sidr honey, crimson saffron, kahwa, olive oil & royal dates.' },
-    { id: 'dresses',    num: '06', name: 'Dresses',    bg: '#F9F4EC', accent: '#8C5332', accentSoft: 'rgba(140, 83, 50, 0.1)',   sub: 'Tailored modest dresses, flowing abayas & breathable kurtas.' },
-    { id: 'tabarrukat', num: '07', name: 'Tabarrukat', bg: '#EBF4F2', accent: '#0A5E50', accentSoft: 'rgba(10, 94, 80, 0.1)',    sub: 'Tasbihs, velvet prayer mats, keepsakes & majlis gift sets.' },
-    { id: 'bags',       num: '08', name: 'Bags',       bg: '#F2F4F5', accent: '#2B3B3A', accentSoft: 'rgba(43, 59, 58, 0.09)',   sub: 'Structured everyday totes, crossbody purses & evening clutches.' },
-    { id: 'banners',    num: '09', name: 'Banners',    bg: '#F7F5EE', accent: '#0D5B50', accentSoft: 'rgba(13, 91, 80, 0.09)',   sub: 'Calligraphic velvet & custom banners for home, Eid & majlis.' }
+    { id: 'hijab',      num: '01', name: 'Hijab',      dark: false, bg: 'linear-gradient(135deg, #D9ECE6 0%, #C6E0D7 100%)', head: '#063B32', text: '#1E4D44', accent: '#064E43', cardPrice: '#064E43', accentSoft: 'rgba(6, 78, 67, 0.12)',       sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
+    { id: 'books',      num: '02', name: 'Books',      dark: false, bg: 'linear-gradient(135deg, #EFE1C6 0%, #E3CCA6 100%)', head: '#3A2611', text: '#5A4024', accent: '#8B5E1A', cardPrice: '#6F4910', accentSoft: 'rgba(139, 94, 26, 0.14)',     sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
+    { id: 'cosmetics',  num: '03', name: 'Cosmetics',  dark: false, bg: 'linear-gradient(135deg, #F0D2D8 0%, #E4B9C3 100%)', head: '#4B1C28', text: '#6E3342', accent: '#963F55', cardPrice: '#7A2D41', accentSoft: 'rgba(150, 63, 85, 0.13)',     sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
+    { id: 'perfumes',   num: '04', name: 'Perfumes',   dark: true,  bg: 'linear-gradient(135deg, #1B1024 0%, #2E1A3B 100%)', head: '#FAF6EE', text: 'rgba(250, 246, 238, 0.80)', accent: '#DFBE75', cardPrice: '#4B2D4E', accentSoft: 'rgba(223, 190, 117, 0.16)', sub: 'Long-lasting Eau de Parfum, attar oils & 2ml discovery vials.' },
+    { id: 'food-items', num: '05', name: 'Food Items', dark: false, bg: 'linear-gradient(135deg, #DCE5C9 0%, #C8D7AF 100%)', head: '#1F331A', text: '#384E32', accent: '#2E4A26', cardPrice: '#2E4A26', accentSoft: 'rgba(46, 74, 38, 0.13)',      sub: 'Raw Sidr honey, crimson saffron, kahwa, olive oil & royal dates.' },
+    { id: 'dresses',    num: '06', name: 'Dresses',    dark: false, bg: 'linear-gradient(135deg, #EDD4C3 0%, #DFBCA5 100%)', head: '#4A2314', text: '#6B3C29', accent: '#944B2A', cardPrice: '#7B3A1D', accentSoft: 'rgba(148, 75, 42, 0.13)',     sub: 'Tailored modest dresses, flowing abayas & breathable kurtas.' },
+    { id: 'tabarrukat', num: '07', name: 'Tabarrukat', dark: true,  bg: 'linear-gradient(135deg, #063830 0%, #0C5246 100%)', head: '#FAF8F2', text: 'rgba(250, 248, 242, 0.82)', accent: '#D9B566', cardPrice: '#064E43', accentSoft: 'rgba(217, 181, 102, 0.16)', sub: 'Tasbihs, velvet prayer mats, keepsakes & majlis gift sets.' },
+    { id: 'bags',       num: '08', name: 'Bags',       dark: true,  bg: 'linear-gradient(135deg, #1C2327 0%, #2A3439 100%)', head: '#F7F8F9', text: 'rgba(247, 248, 249, 0.78)', accent: '#D6A469', cardPrice: '#233135', accentSoft: 'rgba(214, 164, 105, 0.16)', sub: 'Structured everyday totes, crossbody purses & evening clutches.' },
+    { id: 'banners',    num: '09', name: 'Banners',    dark: false, bg: 'linear-gradient(135deg, #CFE3E6 0%, #B8D4D8 100%)', head: '#0A373E', text: '#245158', accent: '#0B535D', cardPrice: '#0B535D', accentSoft: 'rgba(11, 83, 93, 0.12)',      sub: 'Calligraphic velvet & custom banners for home, Eid & majlis.' }
   ];
 
   const bandsHTML = categoryBands.map((band) => {
     const items = products.filter((p) => p && p.category === band.id).slice(0, 10);
     if (!items.length) return '';
     return `
-      <section class="cat-band" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-accent:${band.accent};--band-soft:${band.accentSoft};">
+      <section class="cat-band${band.dark ? ' is-dark-band' : ''}" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-head:${band.head};--band-text:${band.text};--band-accent:${band.accent};--card-price:${band.cardPrice};--band-soft:${band.accentSoft};">
         <div class="container">
           <div class="cat-band-head reveal">
             <div>

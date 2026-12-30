@@ -471,14 +471,19 @@ body.is-inner #appMain { padding-top: var(--header-offset); }
 .cat-card-body strong { font-family: var(--font-display); font-size: 1.18rem; font-weight: 600; color: var(--color-charcoal); }
 .cat-card-body span { font-size: 0.7rem; font-weight: 600; color: var(--color-emerald); }
 
-/* Color-Graded Homepage Category Bands (9 Distinct Sections, 2 Rows × 4 Compact Cards) */
+/* Color-Graded Homepage Category Bands (Rich Tonal + 3 Dark Luxury Bands) */
 .cat-band {
   background: var(--band-bg, var(--color-ivory));
-  border-top: 1px solid rgba(6, 78, 67, 0.08);
-  padding: 48px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 50px 0;
   scroll-margin-top: calc(var(--header-offset) + 12px);
   content-visibility: auto;
   contain-intrinsic-size: 1px 640px;
+}
+.cat-band.is-dark-band {
+  border-top: 1px solid rgba(217, 181, 102, 0.24);
+  border-bottom: 1px solid rgba(217, 181, 102, 0.24);
 }
 .cat-band-head {
   display: flex;
@@ -496,24 +501,28 @@ body.is-inner #appMain { padding-top: var(--header-offset); }
 .cat-band-pill {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: var(--band-soft, rgba(6,78,67,0.09));
+  background: var(--band-soft, rgba(6,78,67,0.12));
   color: var(--band-accent, var(--color-emerald));
+  border: 1px solid rgba(0, 0, 0, 0.06);
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   margin-bottom: 6px;
 }
+.cat-band.is-dark-band .cat-band-pill {
+  border-color: rgba(217, 181, 102, 0.34);
+}
 .cat-band-title {
-  font-size: clamp(1.75rem, 2.6vw, 2.3rem);
-  color: var(--color-charcoal);
+  font-size: clamp(1.8rem, 2.7vw, 2.35rem);
+  color: var(--band-head, var(--color-charcoal));
   line-height: 1.1;
 }
 .cat-band-sub {
   font-size: 0.88rem;
-  color: var(--color-charcoal-muted);
+  color: var(--band-text, var(--color-charcoal-muted));
   margin-top: 4px;
 }
 .cat-band-link {
@@ -522,9 +531,9 @@ body.is-inner #appMain { padding-top: var(--header-offset); }
   gap: 6px;
   padding: 8px 16px;
   border-radius: 9px;
-  border: 1px solid var(--band-accent, var(--color-emerald));
+  border: 1.5px solid var(--band-accent, var(--color-emerald));
   color: var(--band-accent, var(--color-emerald));
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.8);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -538,8 +547,29 @@ body.is-inner #appMain { padding-top: var(--header-offset); }
   color: #FFFFFF;
   transform: translate3d(0, -1px, 0);
 }
+.cat-band.is-dark-band .cat-band-link {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--band-accent);
+  border-color: var(--band-accent);
+}
+.cat-band.is-dark-band .cat-band-link:hover {
+  background: var(--band-accent);
+  color: #161412;
+}
+.cat-band .prod-card {
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+.cat-band.is-dark-band .prod-card {
+  border-color: rgba(217, 181, 102, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
 .cat-band .prod-card:hover {
   border-color: var(--band-accent, var(--color-emerald));
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.14);
+}
+.cat-band.is-dark-band .prod-card:hover {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.34);
 }
 
 /* Compact 5-Column Product Grid (~232px total card height on desktop) */
@@ -595,10 +625,10 @@ body.is-inner #appMain { padding-top: var(--header-offset); }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.prod-name:hover { color: var(--band-accent, var(--color-emerald)); }
+.prod-name:hover { color: var(--card-price, var(--color-emerald)); }
 .prod-meta-line { font-size: 0.69rem; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
 .prod-price-row { margin-top: 2px; display: flex; align-items: baseline; gap: 6px; }
-.prod-price { font-size: 0.84rem; font-weight: 700; color: var(--band-accent, var(--color-emerald)); font-variant-numeric: tabular-nums; }
+.prod-price { font-size: 0.84rem; font-weight: 700; color: var(--card-price, var(--color-emerald)); font-variant-numeric: tabular-nums; }
 .prod-compare { font-size: 0.68rem; color: var(--color-muted); text-decoration: line-through; }
 
 /* Spotlights & Split Features */
