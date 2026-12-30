@@ -18,16 +18,31 @@ window.DSViews.home = function () {
   const trustList = T('trust') || [];
 
   const categoryBands = [
-    { id: 'hijab',      name: 'Hijab',      dark: false, bg: 'linear-gradient(135deg, #D9ECE6 0%, #C6E0D7 100%)', head: '#063B32', text: '#1E4D44', accent: '#064E43', cardPrice: '#064E43', boxBg: '#064E43',                                         boxInk: '#FAF8F3', boxBorder: 'rgba(200, 162, 74, 0.55)',  sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
-    { id: 'books',      name: 'Books',      dark: false, bg: 'linear-gradient(135deg, #EFE1C6 0%, #E3CCA6 100%)', head: '#3A2611', text: '#5A4024', accent: '#8B5E1A', cardPrice: '#6F4910', boxBg: '#3B2412',                                         boxInk: '#FAF3E3', boxBorder: 'rgba(200, 157, 82, 0.55)',  sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
-    { id: 'cosmetics',  name: 'Cosmetics',  dark: false, bg: 'linear-gradient(135deg, #F0D2D8 0%, #E4B9C3 100%)', head: '#4B1C28', text: '#6E3342', accent: '#963F55', cardPrice: '#7A2D41', boxBg: '#5C1E31',                                         boxInk: '#FFF5F7', boxBorder: 'rgba(224, 168, 180, 0.55)', sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
-    { id: 'perfumes',   name: 'Perfumes',   dark: true,  bg: 'linear-gradient(135deg, #1B1024 0%, #2E1A3B 100%)', head: '#FAF6EE', text: 'rgba(250, 246, 238, 0.82)', accent: '#DFBE75', cardPrice: '#4B2D4E', boxBg: 'linear-gradient(135deg, #E8CA82 0%, #CFA34E 100%)', boxInk: '#1B1024', boxBorder: 'rgba(255, 245, 220, 0.5)',  sub: 'Long-lasting Eau de Parfum, attar oils & 2ml discovery vials.' },
-    { id: 'food-items', name: 'Food Items', dark: false, bg: 'linear-gradient(135deg, #DCE5C9 0%, #C8D7AF 100%)', head: '#1F331A', text: '#384E32', accent: '#2E4A26', cardPrice: '#2E4A26', boxBg: '#243B1F',                                         boxInk: '#F9F6EC', boxBorder: 'rgba(212, 164, 70, 0.55)',  sub: 'Raw Sidr honey, crimson saffron, kahwa, olive oil & royal dates.' },
-    { id: 'dresses',    name: 'Dresses',    dark: false, bg: 'linear-gradient(135deg, #EDD4C3 0%, #DFBCA5 100%)', head: '#4A2314', text: '#6B3C29', accent: '#944B2A', cardPrice: '#7B3A1D', boxBg: '#5E2716',                                         boxInk: '#FDF5EE', boxBorder: 'rgba(223, 166, 123, 0.55)', sub: 'Tailored modest dresses, flowing abayas & breathable kurtas.' },
-    { id: 'tabarrukat', name: 'Tabarrukat', dark: true,  bg: 'linear-gradient(135deg, #063830 0%, #0C5246 100%)', head: '#FAF8F2', text: 'rgba(250, 248, 242, 0.84)', accent: '#D9B566', cardPrice: '#064E43', boxBg: 'linear-gradient(135deg, #F6EFE0 0%, #E7D5AE 100%)', boxInk: '#05352D', boxBorder: 'rgba(217, 181, 102, 0.75)', sub: 'Tasbihs, velvet prayer mats, keepsakes & majlis gift sets.' },
-    { id: 'bags',       name: 'Bags',       dark: true,  bg: 'linear-gradient(135deg, #1C2327 0%, #2A3439 100%)', head: '#F7F8F9', text: 'rgba(247, 248, 249, 0.80)', accent: '#D6A469', cardPrice: '#233135', boxBg: 'linear-gradient(135deg, #CF9A60 0%, #B37B41 100%)', boxInk: '#161B1E', boxBorder: 'rgba(255, 232, 200, 0.45)', sub: 'Structured everyday totes, crossbody purses & evening clutches.' },
-    { id: 'banners',    name: 'Banners',    dark: false, bg: 'linear-gradient(135deg, #CFE3E6 0%, #B8D4D8 100%)', head: '#0A373E', text: '#245158', accent: '#0B535D', cardPrice: '#0B535D', boxBg: '#093A42',                                         boxInk: '#FFFFFF', boxBorder: 'rgba(212, 175, 90, 0.55)',  sub: 'Calligraphic velvet & custom banners for home, Eid & majlis.' }
+    { id: 'hijab',      name: 'Hijab',      dark: false, tileImg: 'assets/images/cat-hijab.svg',      tileScrim: 'linear-gradient(135deg, rgba(6, 56, 47, 0.74) 0%, rgba(12, 34, 30, 0.56) 100%)', bg: 'linear-gradient(135deg, #D9ECE6 0%, #C6E0D7 100%)', head: '#063B32', text: '#1E4D44', accent: '#064E43', cardPrice: '#064E43', boxBg: '#064E43',                                         boxInk: '#FAF8F3', boxBorder: 'rgba(200, 162, 74, 0.55)',  sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
+    { id: 'books',      name: 'Books',      dark: false, tileImg: 'assets/images/cat-books.jpg',      tileScrim: 'linear-gradient(135deg, rgba(46, 28, 12, 0.72) 0%, rgba(28, 19, 12, 0.56) 100%)', bg: 'linear-gradient(135deg, #EFE1C6 0%, #E3CCA6 100%)', head: '#3A2611', text: '#5A4024', accent: '#8B5E1A', cardPrice: '#6F4910', boxBg: '#3B2412',                                         boxInk: '#FAF3E3', boxBorder: 'rgba(200, 157, 82, 0.55)',  sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
+    { id: 'cosmetics',  name: 'Cosmetics',  dark: false, tileImg: 'assets/images/cat-cosmetics.svg',  tileScrim: 'linear-gradient(135deg, rgba(72, 24, 38, 0.74) 0%, rgba(40, 18, 26, 0.56) 100%)', bg: 'linear-gradient(135deg, #F0D2D8 0%, #E4B9C3 100%)', head: '#4B1C28', text: '#6E3342', accent: '#963F55', cardPrice: '#7A2D41', boxBg: '#5C1E31',                                         boxInk: '#FFF5F7', boxBorder: 'rgba(224, 168, 180, 0.55)', sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
+    { id: 'perfumes',   name: 'Perfumes',   dark: true,  tileImg: 'assets/images/world-perfume.jpg',  tileScrim: 'linear-gradient(135deg, rgba(24, 12, 34, 0.74) 0%, rgba(16, 12, 22, 0.56) 100%)', bg: 'linear-gradient(135deg, #1B1024 0%, #2E1A3B 100%)', head: '#FAF6EE', text: 'rgba(250, 246, 238, 0.82)', accent: '#DFBE75', cardPrice: '#4B2D4E', boxBg: 'linear-gradient(135deg, #E8CA82 0%, #CFA34E 100%)', boxInk: '#1B1024', boxBorder: 'rgba(255, 245, 220, 0.5)',  sub: 'Long-lasting Eau de Parfum, attar oils & 2ml discovery vials.' },
+    { id: 'food-items', name: 'Food Items', dark: false, tileImg: 'assets/images/world-food.jpg',     tileScrim: 'linear-gradient(135deg, rgba(26, 44, 22, 0.72) 0%, rgba(18, 28, 16, 0.56) 100%)', bg: 'linear-gradient(135deg, #DCE5C9 0%, #C8D7AF 100%)', head: '#1F331A', text: '#384E32', accent: '#2E4A26', cardPrice: '#2E4A26', boxBg: '#243B1F',                                         boxInk: '#F9F6EC', boxBorder: 'rgba(212, 164, 70, 0.55)',  sub: 'Raw Sidr honey, crimson saffron, kahwa, olive oil & royal dates.' },
+    { id: 'dresses',    name: 'Dresses',    dark: false, tileImg: 'assets/images/cat-dresses.svg',    tileScrim: 'linear-gradient(135deg, rgba(74, 32, 18, 0.74) 0%, rgba(42, 20, 14, 0.56) 100%)', bg: 'linear-gradient(135deg, #EDD4C3 0%, #DFBCA5 100%)', head: '#4A2314', text: '#6B3C29', accent: '#944B2A', cardPrice: '#7B3A1D', boxBg: '#5E2716',                                         boxInk: '#FDF5EE', boxBorder: 'rgba(223, 166, 123, 0.55)', sub: 'Tailored modest dresses, flowing abayas & breathable kurtas.' },
+    { id: 'tabarrukat', name: 'Tabarrukat', dark: true,  tileImg: 'assets/images/cat-tabarrukat.jpg', tileScrim: 'linear-gradient(135deg, rgba(4, 46, 39, 0.74) 0%, rgba(8, 30, 26, 0.56) 100%)',   bg: 'linear-gradient(135deg, #063830 0%, #0C5246 100%)', head: '#FAF8F2', text: 'rgba(250, 248, 242, 0.84)', accent: '#D9B566', cardPrice: '#064E43', boxBg: 'linear-gradient(135deg, #F6EFE0 0%, #E7D5AE 100%)', boxInk: '#05352D', boxBorder: 'rgba(217, 181, 102, 0.75)', sub: 'Tasbihs, velvet prayer mats, keepsakes & majlis gift sets.' },
+    { id: 'bags',       name: 'Bags',       dark: true,  tileImg: 'assets/images/cat-bags.svg',       tileScrim: 'linear-gradient(135deg, rgba(22, 29, 33, 0.76) 0%, rgba(34, 28, 24, 0.58) 100%)', bg: 'linear-gradient(135deg, #1C2327 0%, #2A3439 100%)', head: '#F7F8F9', text: 'rgba(247, 248, 249, 0.80)', accent: '#D6A469', cardPrice: '#233135', boxBg: 'linear-gradient(135deg, #CF9A60 0%, #B37B41 100%)', boxInk: '#161B1E', boxBorder: 'rgba(255, 232, 200, 0.45)', sub: 'Structured everyday totes, crossbody purses & evening clutches.' },
+    { id: 'banners',    name: 'Banners',    dark: false, tileImg: 'assets/images/cat-banners.svg',    tileScrim: 'linear-gradient(135deg, rgba(8, 52, 59, 0.74) 0%, rgba(12, 32, 36, 0.56) 100%)',  bg: 'linear-gradient(135deg, #CFE3E6 0%, #B8D4D8 100%)', head: '#0A373E', text: '#245158', accent: '#0B535D', cardPrice: '#0B535D', boxBg: '#093A42',                                         boxInk: '#FFFFFF', boxBorder: 'rgba(212, 175, 90, 0.55)',  sub: 'Calligraphic velvet & custom banners for home, Eid & majlis.' }
   ];
+
+  const showcaseTilesHTML = categoryBands.map((band) => {
+    const count = products.filter((p) => p && p.category === band.id).length;
+    return `
+      <a href="#/shop/${esc(band.id)}" class="col-tile reveal" style="--tile-scrim:${band.tileScrim};--tile-fallback:${band.boxBg};" aria-label="Explore ${esc(band.name)} (${count} items)">
+        <img class="col-tile-bg" src="${esc(band.tileImg)}" alt="" loading="lazy" decoding="async" />
+        <span class="col-tile-scrim" aria-hidden="true"></span>
+        <span class="col-tile-frame" aria-hidden="true"></span>
+        <div class="col-tile-content">
+          <h3 class="col-tile-title">${esc(band.name)}</h3>
+          <span class="col-tile-rule" aria-hidden="true"></span>
+          <span class="col-tile-meta">${count} Items · Explore <span class="col-tile-arrow">${I.get('arrow-right', 12)}</span></span>
+        </div>
+      </a>`;
+  }).join('');
 
   const bandsHTML = categoryBands.map((band) => {
     const items = products.filter((p) => p && p.category === band.id).slice(0, 12);
@@ -80,7 +95,21 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- 9 Color-Graded Category Sections (2 Complete Rows of 4 Compact Cards Each) -->
+    <!-- Explore Our Collections (3×3 Blurred-Photo Category Grid) -->
+    <section class="collections-showcase" aria-labelledby="exploreCollectionsTitle">
+      <div class="container">
+        <div class="collections-head reveal">
+          <span class="collections-eyebrow">Shop by Department</span>
+          <h2 class="collections-title" id="exploreCollectionsTitle">Explore Our Collections</h2>
+          <span class="collections-rule" aria-hidden="true"></span>
+        </div>
+        <div class="collections-grid">
+          ${showcaseTilesHTML}
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 Color-Graded Category Sections (2 Complete Rows of 6 Cards Each) -->
     ${bandsHTML}
 
     <!-- Spotlight: Scent Finder -->
