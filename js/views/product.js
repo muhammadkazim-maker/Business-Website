@@ -166,32 +166,52 @@ window.DSViewHooks.product = function (route) {
 
   document.getElementById('pdpMainMedia')?.addEventListener('click', () => {
     const src = document.getElementById('pdpHeroImg')?.src;
-    if (!src) return;
-    document.getElementById('dsModalContent').innerHTML = `<img src="${src}" alt="${p.name}" style="width:100%;max-height:80vh;object-fit:contain;" />`;
+    const modalContent = document.getElementById('dsModalContent');
+    if (!src || !modalContent) return;
+    modalContent.innerHTML = `<img src="${src}" alt="${window.DSUI.esc(p.name)}" style="width:100%;max-height:80vh;object-fit:contain;" />`;
     document.getElementById('dsModal')?.classList.add('open');
     document.getElementById('dsBackdrop')?.classList.add('open');
+    document.body.classList.add('no-scroll');
   });
 
   document.querySelectorAll('[data-pdp-var]').forEach((btn) => btn.addEventListener('click', () => {
     activeVar = p.variants.find((v) => v.id === btn.dataset.pdpVar) || p.variants[0];
     qty = 1;
-    document.getElementById('pdpQtyVal').textContent = '1';
+    const qtyEl = document.getElementById('pdpQtyVal');
+    if (qtyEl) qtyEl.textContent = '1';
     document.querySelectorAll('[data-pdp-var]').forEach((b) => b.classList.toggle('active', b === btn));
-    document.getElementById('pdpPrice').textContent = Cur.formatVariantPrice(activeVar);
-    document.getElementById('stickyPrice').textContent = Cur.formatVariantPrice(activeVar);
-    document.getElementById('pdpCompare').textContent = activeVar.comparePKR ? Cur.formatPKR(activeVar.comparePKR) : '';
-    document.getElementById('pdpSku').textContent = `SKU: ${activeVar.sku || ''}`;
+    const priceEl = document.getElementById('pdpPrice');
+    const stickyEl = document.getElementById('stickyPrice');
+    const cmpEl = document.getElementById('pdpCompare');
+    const skuEl = document.getElementById('pdpSku');
+    if (priceEl) priceEl.textContent = Cur.formatVariantPrice(activeVar);
+    if (stickyEl) stickyEl.textContent = Cur.formatVariantPrice(activeVar);
+    if (cmpEl) cmpEl.textContent = activeVar.comparePKR ? Cur.formatPKR(activeVar.comparePKR) : '';
+    if (skuEl) skuEl.textContent = `SKU: ${activeVar.sku || ''}`;
     const badge = document.getElementById('pdpStockBadge');
-    badge.className = `badge ${(activeVar.stock || 0) <= 0 ? 'badge-danger' : (activeVar.stock || 0) <= 5 ? 'badge-gold' : 'badge-success'}`;
-    badge.textContent = (activeVar.stock || 0) <= 0 ? 'Out of Stock' : (activeVar.stock || 0) <= 5 ? `Limited Stock (${activeVar.stock})` : 'In Stock';
+    if (badge) {
+      badge.className = `badge ${(activeVar.stock || 0) <= 0 ? 'badge-danger' : (activeVar.stock || 0) <= 5 ? 'badge-gold' : 'badge-success'}`;
+      badge.textContent = (activeVar.stock || 0) <= 0 ? 'Out of Stock' : (activeVar.stock || 0) <= 5 ? `Limited Stock (${activeVar.stock})` : 'In Stock';
+    }
     const disabled = (activeVar.stock || 0) <= 0 || restricted;
-    document.getElementById('pdpAddBtn').disabled = disabled;
-    document.getElementById('pdpBuyNowBtn').disabled = disabled;
-    document.getElementById('stickyAddBtn').disabled = disabled;
+    const addBtn = document.getElementById('pdpAddBtn');
+    const buyBtn = document.getElementById('pdpBuyNowBtn');
+    const stAddBtn = document.getElementById('stickyAddBtn');
+    if (addBtn) addBtn.disabled = disabled;
+    if (buyBtn) buyBtn.disabled = disabled;
+    if (stAddBtn) stAddBtn.disabled = disabled;
   }));
 
-  document.getElementById('pdpQtyDec')?.addEventListener('click', () => { qty = Math.max(1, qty - 1); document.getElementById('pdpQtyVal').textContent = qty; });
-  document.getElementById('pdpQtyInc')?.addEventListener('click', () => { qty = Math.min(Math.max(1, activeVar.stock || 1), qty + 1); document.getElementById('pdpQtyVal').textContent = qty; });
+  document.getElementById('pdpQtyDec')?.addEventListener('click', () => {
+    qty = Math.max(1, qty - 1);
+    const el = document.getElementById('pdpQtyVal');
+    if (el) el.textContent = String(qty);
+  });
+  document.getElementById('pdpQtyInc')?.addEventListener('click', () => {
+    qty = Math.min(Math.max(1, activeVar.stock || 1), qty + 1);
+    const el = document.getElementById('pdpQtyVal');
+    if (el) el.textContent = String(qty);
+  });
 
   const add = (goCheckout) => {
     if (Store.addToCart(p.id, activeVar.id, qty)) {
