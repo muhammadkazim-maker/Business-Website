@@ -30,16 +30,13 @@ window.DSViews.home = function () {
   ];
 
   const showcaseTilesHTML = categoryBands.map((band) => {
-    const count = products.filter((p) => p && p.category === band.id).length;
     return `
-      <a href="#/shop/${esc(band.id)}" class="col-tile reveal" style="--tile-scrim:${band.tileScrim};--tile-fallback:${band.boxBg};" aria-label="Explore ${esc(band.name)} (${count} items)">
+      <a href="#/shop/${esc(band.id)}" class="col-tile reveal" style="--tile-scrim:${band.tileScrim};--tile-fallback:${band.boxBg};" aria-label="Explore ${esc(band.name)}">
         <img class="col-tile-bg" src="${esc(band.tileImg)}" alt="" loading="lazy" decoding="async" />
         <span class="col-tile-scrim" aria-hidden="true"></span>
         <span class="col-tile-frame" aria-hidden="true"></span>
         <div class="col-tile-content">
           <h3 class="col-tile-title">${esc(band.name)}</h3>
-          <span class="col-tile-rule" aria-hidden="true"></span>
-          <span class="col-tile-meta">${count} Items · Explore <span class="col-tile-arrow">${I.get('arrow-right', 12)}</span></span>
         </div>
       </a>`;
   }).join('');
