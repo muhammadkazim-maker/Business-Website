@@ -57,6 +57,8 @@ window.DSViews.shop = function (route) {
   return `
     <div class="shop-page${isDarkTheme ? ' is-dark-cat' : ''}" data-category-theme="${esc(themeKey)}">
       <section class="cat-hero">
+        ${activeCat ? `<img class="cat-hero-bg-img" src="assets/images/section-bg-${esc(themeKey)}.jpg" alt="" fetchpriority="high" decoding="async" aria-hidden="true" />` : ''}
+        <div class="cat-hero-shade" aria-hidden="true"></div>
         <div class="cat-hero-glow" aria-hidden="true"></div>
         <div class="container cat-hero-inner">
           <nav class="cat-breadcrumb" aria-label="Breadcrumb">
