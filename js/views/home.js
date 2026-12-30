@@ -36,13 +36,13 @@ window.DSViews.home = function () {
       <section class="cat-band${band.dark ? ' is-dark-band' : ''}" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-head:${band.head};--band-text:${band.text};--band-accent:${band.accent};--card-price:${band.cardPrice};--box-bg:${band.boxBg};--box-ink:${band.boxInk};--box-border:${band.boxBorder};">
         <div class="container">
           <div class="cat-band-head reveal">
-            <div class="cat-band-head-left">
+            <div class="cat-band-head-row">
               <a href="#/shop/${esc(band.id)}" class="cat-title-box" aria-label="Explore ${esc(band.name)}">
                 <h2 class="cat-band-title">${esc(band.name)}</h2>
               </a>
-              <p class="cat-band-sub">${esc(band.sub)}</p>
+              <a href="#/shop/${esc(band.id)}" class="cat-band-link">View All ${I.get('arrow-right', 14)}</a>
             </div>
-            <a href="#/shop/${esc(band.id)}" class="cat-band-link">View All ${I.get('arrow-right', 14)}</a>
+            <p class="cat-band-sub">${esc(band.sub)}</p>
           </div>
           <div class="product-grid compact-grid">
             ${items.map((p) => renderProductCard(p, true)).join('')}
