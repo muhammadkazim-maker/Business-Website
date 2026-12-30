@@ -103,9 +103,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .textarea { min-height: 96px; resize: vertical; }
 
 /* ==========================================================================
-   SINGLE-ROW FLOATING CURVED HEADER (Transparent over Hero -> Frosted Scroll)
+   SINGLE-ROW FLOATING CURVED HEADER (Always Transparent Outer Wrapper)
+   Only the 3 curved-edge inner boxes carry frosted surface & pointer events
    ========================================================================== */
-.mfc-header-wrap {
+.mfc-header-wrap,
+.mfc-header-wrap.scrolled,
+body.is-inner .mfc-header-wrap {
   position: fixed;
   top: 0;
   left: 0;
@@ -116,23 +119,28 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   display: flex;
   align-items: center;
   background: transparent;
-  border-bottom: 1px solid transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
   box-shadow: none;
   pointer-events: none;
-  transition:
-    background-color var(--dur-base) var(--ease-luxury),
-    border-color var(--dur-base) var(--ease-luxury),
-    box-shadow var(--dur-base) var(--ease-luxury);
   animation: mfcHeaderDrop 580ms var(--ease-luxury) both;
 }
-.mfc-header-wrap > * { pointer-events: auto; }
-.mfc-header-wrap.scrolled,
-body.is-inner .mfc-header-wrap {
-  background: rgba(250, 248, 244, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom-color: var(--color-line);
-  box-shadow: 0 4px 20px rgba(6, 78, 67, 0.06);
+.mfc-header-wrap .container,
+.mfc-header-wrap .header-single-row {
+  pointer-events: none;
+}
+.mfc-header-wrap .header-logo-link,
+.mfc-header-wrap .mfc-floating-nav,
+.mfc-header-wrap .header-utils {
+  pointer-events: auto;
+  transition: transform var(--dur-fast) var(--ease-luxury), box-shadow var(--dur-base) var(--ease-luxury), border-color var(--dur-base) var(--ease-luxury);
+}
+.mfc-header-wrap.scrolled .header-logo-link,
+.mfc-header-wrap.scrolled .mfc-floating-nav,
+.mfc-header-wrap.scrolled .header-utils {
+  border-color: rgba(6, 78, 67, 0.16);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 3px 8px rgba(0, 0, 0, 0.08);
 }
 
 @keyframes mfcHeaderDrop {
