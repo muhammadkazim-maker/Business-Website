@@ -328,35 +328,101 @@ body.is-inner .mfc-header-wrap {
 /* Clean top clearance on inner pages only (Hero stays full-bleed behind fixed header) */
 body.is-inner #appMain { padding-top: var(--header-offset); }
 
-/* Hero Section — Full-bleed behind transparent floating single-row header */
+/* Hero Section — 6-Slide Auto-Carousel behind Emerald Overlay & Floating Header */
 .hero {
   position: relative;
   min-height: 82vh;
   max-height: 760px;
   display: flex;
   align-items: center;
-  background: var(--color-emerald);
+  background: #064E43;
   overflow: hidden;
-  padding: calc(var(--header-offset) + 32px) 0 56px;
+  padding: calc(var(--header-offset) + 32px) 0 68px;
 }
-.hero-bg {
+.hero-slider {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #064E43;
+}
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translate3d(4%, 0, 0) scale(1.04);
+  transition: opacity 750ms var(--ease-luxury), transform 750ms var(--ease-luxury);
+  will-change: transform, opacity;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-slide.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1.02);
+  z-index: 2;
+}
+.hero-slide.is-leaving {
+  opacity: 0;
+  transform: translate3d(-4%, 0, 0) scale(1.03);
+  z-index: 1;
+}
+.hero-slide img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.56;
-  transform: scale(1.02);
-  animation: mfcHeroDrift 24s ease-out forwards;
+  object-position: center;
+  display: block;
 }
-@keyframes mfcHeroDrift {
-  from { transform: scale(1.01); }
-  to   { transform: scale(1.08); }
+@media (min-width: 768px) {
+  .hero-slide img { object-position: center right; }
 }
 .hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(108deg, rgba(11, 82, 70, 0.78) 0%, rgba(15, 96, 82, 0.62) 48%, rgba(12, 72, 62, 0.28) 100%);
+  z-index: 1;
+  background: linear-gradient(108deg, rgba(11, 82, 70, 0.78) 0%, rgba(15, 96, 82, 0.56) 44%, rgba(12, 72, 62, 0.22) 100%);
+  pointer-events: none;
+}
+.hero-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(6, 36, 31, 0.44);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.46);
+  cursor: pointer;
+  transition: transform 280ms var(--ease-luxury), background-color 280ms var(--ease-luxury), opacity 280ms var(--ease-luxury);
+}
+.hero-dot:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.hero-dot.active {
+  background: #DFBE75;
+  transform: scaleX(2.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide.is-active,
+  .hero-slide.is-leaving {
+    transform: none !important;
+    transition: opacity 420ms ease !important;
+  }
 }
 .hero-grid {
   position: relative;

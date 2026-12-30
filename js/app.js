@@ -14,6 +14,21 @@ window.DSApp = (function () {
   let revealObserver = null;
   let revealFallbackTimer = null;
 
+  function stopHeroSlider() {
+    if (window.__mfcHeroSliderTimer) {
+      clearInterval(window.__mfcHeroSliderTimer);
+      window.__mfcHeroSliderTimer = null;
+    }
+    if (typeof window.__mfcHeroLeaveTimer === 'function') {
+      try { window.__mfcHeroLeaveTimer(); } catch (_) {}
+      window.__mfcHeroLeaveTimer = null;
+    }
+    if (window.__mfcHeroVisibilityHandler) {
+      document.removeEventListener('visibilitychange', window.__mfcHeroVisibilityHandler);
+      window.__mfcHeroVisibilityHandler = null;
+    }
+  }
+
   function hasOpenOverlay() {
     return ['cartDrawer', 'dsModal', 'searchOverlay', 'mobileMenu'].some((id) =>
       document.getElementById(id)?.classList.contains('open')
@@ -222,6 +237,7 @@ window.DSApp = (function () {
 
   function renderRoute() {
     try {
+      stopHeroSlider();
       window.DSI18n.applyDocumentDirection();
       const route = Router.parse();
       const first = route.segments[0] || '';
@@ -357,5 +373,5 @@ window.DSApp = (function () {
     renderRoute();
   });
 
-  return { renderRoute, openCart, openSearch, closeOverlays };
+  return { renderRoute, openCart, openSearch, closeOverlays, stopHeroSlider };
 })();

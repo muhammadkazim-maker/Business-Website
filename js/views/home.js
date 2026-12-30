@@ -16,6 +16,14 @@ window.DSViews.home = function () {
   const heroTitle = s.heroTitleOverride || T('hero.title');
   const heroSub = s.heroSubtitleOverride || T('hero.subtitle');
   const trustList = T('trust') || [];
+  const heroSlides = [
+    { src: 'assets/images/hero-slide-1-bags.jpg',      label: 'Luxury Bags' },
+    { src: 'assets/images/hero-slide-2-perfumes.jpg',  label: 'Fine Perfumes' },
+    { src: 'assets/images/hero-slide-3-hijab.jpg',     label: 'Iranian Hijab & Namaz Chadar' },
+    { src: 'assets/images/hero-slide-4-food.jpg',      label: 'Gourmet Food & Iranian Chocolates' },
+    { src: 'assets/images/hero-slide-5-cosmetics.jpg', label: 'Cosmetics & Personal Care' },
+    { src: 'assets/images/hero-slide-6-banners.jpg',   label: 'Islamic Ceremonial Banners' }
+  ];
 
   const categoryBands = [
     { id: 'hijab',      name: 'Hijab',      dark: false, tileImg: 'assets/images/cat-hijab.svg',      tileScrim: 'linear-gradient(135deg, rgba(6, 56, 47, 0.74) 0%, rgba(12, 34, 30, 0.56) 100%)', bg: 'linear-gradient(135deg, #D9ECE6 0%, #C6E0D7 100%)', head: '#063B32', text: '#1E4D44', accent: '#064E43', cardPrice: '#064E43', boxBg: '#064E43',                                         boxInk: '#FAF8F3', boxBorder: 'rgba(200, 162, 74, 0.55)',  sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
@@ -66,8 +74,13 @@ window.DSViews.home = function () {
   return `
     <!-- Hero -->
     <section class="hero" id="hero">
-      <img class="hero-bg" src="assets/images/hero-luxury.jpg" alt="" fetchpriority="high" decoding="async" />
-      <div class="hero-scrim"></div>
+      <div class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Featured collections showcase">
+        ${heroSlides.map((sl, i) => `
+          <div class="hero-slide${i === 0 ? ' is-active' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
+            <img src="${esc(sl.src)}" alt="${esc(sl.label)}" ${i === 0 ? 'fetchpriority="high" loading="eager"' : 'decoding="async"'} />
+          </div>`).join('')}
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-content">
           <div class="eyebrow">${I.get('sparkles', 13)} ${esc(T('hero.eyebrow'))}</div>
@@ -78,6 +91,10 @@ window.DSViews.home = function () {
             <a href="#/about" class="btn btn-outline-light">${esc(T('hero.ctaSecondary'))}</a>
           </div>
         </div>
+      </div>
+      <div class="hero-dots" id="heroDots" role="tablist" aria-label="Hero slide indicators">
+        ${heroSlides.map((sl, i) => `
+          <button type="button" class="hero-dot${i === 0 ? ' active' : ''}" data-hero-dot="${i}" role="tab" aria-label="Show slide ${i + 1}: ${esc(sl.label)}" aria-selected="${i === 0 ? 'true' : 'false'}"></button>`).join('')}
       </div>
     </section>
 
@@ -141,6 +158,82 @@ window.DSViews.home = function () {
 };
 
 window.DSViewHooks.home = function () {
+  // Hero 6-slide auto-carousel (3s interval, leak-free & tab-visibility safe)
+  window.DSApp?.stopHeroSlider?.();
+  const slider = document.getElementById('heroSlider');
+  if (slider) {
+    const slides = [...slider.querySelectorAll('.hero-slide')];
+    const dots = [...document.querySelectorAll('#heroDots .hero-dot')];
+    let current = 0;
+    let leaveTimer = null;
+
+    const goTo = (nextIdx) => {
+      if (!slides.length) return;
+      const target = ((nextIdx % slides.length) + slides.length) % slides.length;
+      if (target === current) return;
+      const prevEl = slides[current];
+      const nextEl = slides[target];
+      clearTimeout(leaveTimer);
+      slides.forEach((el) => el.classList.remove('is-leaving'));
+      if (prevEl) {
+        prevEl.classList.remove('is-active');
+        prevEl.classList.add('is-leaving');
+        prevEl.setAttribute('aria-hidden', 'true');
+      }
+      if (nextEl) {
+        nextEl.classList.add('is-active');
+        nextEl.setAttribute('aria-hidden', 'false');
+      }
+      dots.forEach((d, idx) => {
+        const isAct = idx === target;
+        d.classList.toggle('active', isAct);
+        d.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+      current = target;
+      leaveTimer = setTimeout(() => {
+        prevEl?.classList.remove('is-leaving');
+      }, 800);
+    };
+
+    const startTimer = () => {
+      if (window.__mfcHeroSliderTimer) {
+        clearInterval(window.__mfcHeroSliderTimer);
+        window.__mfcHeroSliderTimer = null;
+      }
+      if (document.hidden || slides.length < 2) return;
+      window.__mfcHeroSliderTimer = setInterval(() => {
+        if (!document.hidden && document.getElementById('heroSlider')) {
+          goTo(current + 1);
+        }
+      }, 3000);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (window.__mfcHeroSliderTimer) {
+          clearInterval(window.__mfcHeroSliderTimer);
+          window.__mfcHeroSliderTimer = null;
+        }
+      } else if (document.getElementById('heroSlider')) {
+        startTimer();
+      }
+    };
+    window.__mfcHeroVisibilityHandler = onVisibility;
+    window.__mfcHeroLeaveTimer = () => clearTimeout(leaveTimer);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = Number(dot.dataset.heroDot);
+        if (Number.isNaN(idx)) return;
+        goTo(idx);
+        startTimer();
+      });
+    });
+
+    startTimer();
+  }
+
   document.getElementById('newsletterForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const email = (document.getElementById('newsEmail')?.value || '').trim();
