@@ -1,11 +1,11 @@
 /* ==========================================================================
    Mahdi Flourish Collection (MFC) — Crash-Proof Reactive State Store
-   Key migrated to `mfc_store_v2` so returning browsers never load stale data.
+   Key migrated to `mfc_store_v5` so returning browsers load the 108-product catalog.
    All localStorage reads/writes wrapped in try/catch with safe defaults.
    ========================================================================== */
 
 (function () {
-  const KEY = 'mfc_store_v4';
+  const KEY = 'mfc_store_v5';
   const listeners = new Set();
 
   function loadRaw() {

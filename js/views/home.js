@@ -1,6 +1,6 @@
 /* ==========================================================================
    Mahdi Flourish Collection (MFC) — Home View
-   Hero + 4 Trust Cards + 9 Color-Graded Category Sections (2 rows × 4 cards each)
+   Hero + 4 Trust Cards + 9 Color-Graded Category Sections (2 rows × 6 cards each)
    + Scent Finder, Gift Builder, Story & Newsletter
    ========================================================================== */
 
@@ -30,7 +30,7 @@ window.DSViews.home = function () {
   ];
 
   const bandsHTML = categoryBands.map((band) => {
-    const items = products.filter((p) => p && p.category === band.id).slice(0, 10);
+    const items = products.filter((p) => p && p.category === band.id).slice(0, 12);
     if (!items.length) return '';
     return `
       <section class="cat-band${band.dark ? ' is-dark-band' : ''}" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-head:${band.head};--band-text:${band.text};--band-accent:${band.accent};--card-price:${band.cardPrice};--band-soft:${band.accentSoft};">

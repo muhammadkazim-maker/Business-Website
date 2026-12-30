@@ -37,10 +37,10 @@ window.DSUI = (function () {
     const cat = getCat(p.category);
     const wished = Store().state.wishlist.includes(p.id);
     const out = (p.stock || 0) <= 0 || p.variants.every((v) => (v.stock || 0) <= 0);
-    const low = !out && (p.stock || 0) <= 5;
     const basePKR = Number(v0.prices?.PKR || 0);
-    const discPct = v0.comparePKR && v0.comparePKR > basePKR
-      ? Math.round(((v0.comparePKR - basePKR) / v0.comparePKR) * 100)
+    const comparePKR = Number(v0.comparePKR || 0);
+    const discPct = comparePKR > basePKR
+      ? Math.round(((comparePKR - basePKR) / comparePKR) * 100)
       : 0;
     const posStyle = p.imgPos ? ` style="--img-pos:${esc(p.imgPos)}"` : '';
     const isSvg = typeof p.image === 'string' && /\.svg($|\?)/i.test(p.image);
@@ -53,28 +53,19 @@ window.DSUI = (function () {
       <article class="prod-card${compact ? ' is-compact' : ''} reveal in" data-prod="${esc(p.id)}">
         <div class="prod-media" data-nav="#/product/${esc(p.slug || p.id)}" role="link" tabindex="0" aria-label="${esc(p.name)}">
           ${mediaHTML}
-          <div class="prod-badges">
-            ${compact ? '' : `<span class="badge badge-emerald">${esc(cat.name)}</span>`}
-            ${p.isNew ? `<span class="badge badge-dark">New</span>` : ''}
-            ${out ? `<span class="badge badge-danger">${esc(T('shop.outOfStock'))}</span>` : low ? `<span class="badge badge-outline">Low</span>` : ''}
-            ${p.onOffer ? `<span class="badge badge-gold">Offer</span>` : ''}
-          </div>
           <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
-            ${I().get(wished ? 'heart-filled' : 'heart', 13)}
+            ${I().get(wished ? 'heart-filled' : 'heart', 12)}
           </button>
-        </div>
-        <div class="prod-info">
-          <div class="prod-brand">${esc(p.brand || 'MFC')}</div>
-          <h3 class="prod-name" data-nav="#/product/${esc(p.slug || p.id)}" title="${esc(p.name)}">${esc(p.name)}</h3>
-          <div class="prod-meta-line">${esc(v0.label || '')}</div>
-          <div class="prod-price-row">
-            <span class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</span>
-            ${v0.comparePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(v0.comparePKR))}</span>` : ''}
-            ${discPct > 0 ? `<span class="prod-disc">-${discPct}%</span>` : ''}
+          <div class="prod-hover-bar">
+            <button type="button" class="prod-hb-btn" data-qv="${esc(p.id)}" aria-label="Quick view ${esc(p.name)}">Quick View</button>
+            <button type="button" class="prod-hb-btn primary" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Bag'}</button>
           </div>
-          <div class="prod-card-actions">
-            <button type="button" class="btn btn-outline btn-sm" data-qv="${esc(p.id)}">View</button>
-            <button type="button" class="btn btn-primary btn-sm" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add'}</button>
+        </div>
+        <div class="prod-info" data-nav="#/product/${esc(p.slug || p.id)}">
+          <h3 class="prod-name" title="${esc(p.name)}">${esc(p.name)}</h3>
+          <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
+          <div class="prod-compare-row">
+            ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
           </div>
         </div>
       </article>`;
