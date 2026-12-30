@@ -109,39 +109,6 @@ window.DSViews.home = function () {
     <!-- 9 Color-Graded Category Sections (2 Complete Rows of 6 Cards Each) -->
     ${bandsHTML}
 
-    <!-- Spotlight: Scent Finder -->
-    <section class="spotlight section-emerald">
-      <img class="spotlight-bg" src="assets/images/spotlight-perfume.jpg" alt="Moody amber glass perfume flacon" loading="lazy" decoding="async" />
-      <div class="spotlight-scrim"></div>
-      <div class="container">
-        <div class="spotlight-content reveal">
-          <span class="eyebrow">${I.get('droplet', 13)} ${esc(T('home.spotPerfumeEyebrow'))}</span>
-          <h2>${esc(T('home.spotPerfumeTitle'))}</h2>
-          <p>${esc(T('home.spotPerfumeDesc'))}</p>
-          <a href="#/scent-finder" class="btn btn-gold">${esc(T('home.spotPerfumeCta'))} ${I.get('arrow-right', 15)}</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Custom Gift Box Builder -->
-    <section class="section section-tint">
-      <div class="container split-feature">
-        <div class="split-media reveal">
-          <img src="assets/images/gift-box.jpg" alt="Curated keepsake gift box with ribbon" loading="lazy" decoding="async" />
-        </div>
-        <div class="reveal">
-          <span class="eyebrow">${I.get('gift', 13)} ${esc(T('home.spotGiftEyebrow'))}</span>
-          <h2 class="section-title">${esc(T('home.spotGiftTitle'))}</h2>
-          <div class="gold-rule"></div>
-          <p style="margin-bottom:24px;max-width:480px;">${esc(T('home.spotGiftDesc'))}</p>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;">
-            <a href="#/gift-builder" class="btn btn-primary">${esc(T('home.spotGiftCta'))} ${I.get('arrow-right', 15)}</a>
-            <a href="#/shop/food-items" class="btn btn-outline">Browse Food Items</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Brand Story -->
     <section class="section">
       <div class="container" style="max-width:820px;text-align:center;">
