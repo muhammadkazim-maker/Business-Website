@@ -163,9 +163,11 @@ window.DSApp = (function () {
       const route = Router.parse();
       const first = route.segments[0] || '';
       const isHome = first === '';
+      const hasFullBleedHero = isHome || first === 'shop';
 
       document.body.classList.toggle('is-home', isHome);
-      document.body.classList.toggle('is-inner', !isHome);
+      document.body.classList.toggle('is-shop-hero', first === 'shop');
+      document.body.classList.toggle('is-inner', !hasFullBleedHero);
 
       document.getElementById('headerHost').innerHTML = UI.renderHeader(route);
       document.getElementById('footerHost').innerHTML = UI.renderFooter();
