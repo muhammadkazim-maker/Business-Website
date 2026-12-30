@@ -13,7 +13,6 @@ window.DSViews.home = function () {
   const I = window.DSIcons;
   const products = window.DSStore.getProducts();
   const s = window.DSStore.state;
-  const brand = window.DSStore.getBrand();
   const heroTitle = s.heroTitleOverride || T('hero.title');
   const heroSub = s.heroSubtitleOverride || T('hero.subtitle');
   const trustList = T('trust') || [];
@@ -64,14 +63,6 @@ window.DSViews.home = function () {
           <div class="hero-actions">
             <a href="#/shop" class="btn btn-gold">${esc(T('hero.ctaPrimary'))} ${I.get('arrow-right', 15)}</a>
             <a href="#/about" class="btn btn-outline-light">${esc(T('hero.ctaSecondary'))}</a>
-          </div>
-        </div>
-        <div class="hero-emblem-card">
-          <img src="${esc(brand.logo)}" alt="${esc(brand.name)}" fetchpriority="high" decoding="async" />
-          <div class="hero-emblem-meta">
-            <span>9 Departments</span>
-            <span>COD in Pakistan</span>
-            <span>Global Zones</span>
           </div>
         </div>
       </div>
