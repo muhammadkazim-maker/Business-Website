@@ -38,9 +38,15 @@ window.DSUI = (function () {
     const wished = Store().state.wishlist.includes(p.id);
     const out = (p.stock || 0) <= 0 || p.variants.every((v) => (v.stock || 0) <= 0);
     const low = !out && (p.stock || 0) <= 5;
+    const basePKR = Number(v0.prices?.PKR || 0);
+    const discPct = v0.comparePKR && v0.comparePKR > basePKR
+      ? Math.round(((v0.comparePKR - basePKR) / v0.comparePKR) * 100)
+      : 0;
     const posStyle = p.imgPos ? ` style="--img-pos:${esc(p.imgPos)}"` : '';
+    const isSvg = typeof p.image === 'string' && /\.svg($|\?)/i.test(p.image);
+    const loadAttr = isSvg ? 'eager' : 'lazy';
     const mediaHTML = p.image
-      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async"${posStyle} />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
+      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
       : renderCategoryPlaceholder(p);
 
     return `
@@ -56,10 +62,6 @@ window.DSUI = (function () {
           <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
             ${I().get(wished ? 'heart-filled' : 'heart', 13)}
           </button>
-          <div class="prod-quick-bar">
-            <button type="button" class="btn btn-outline btn-sm" data-qv="${esc(p.id)}">${esc(T('shop.quickView'))}</button>
-            <button type="button" class="btn btn-primary btn-sm" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? esc(T('shop.outOfStock')) : esc(T('shop.quickAdd'))}</button>
-          </div>
         </div>
         <div class="prod-info">
           <div class="prod-brand">${esc(p.brand || 'MFC')}</div>
@@ -68,6 +70,11 @@ window.DSUI = (function () {
           <div class="prod-price-row">
             <span class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</span>
             ${v0.comparePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(v0.comparePKR))}</span>` : ''}
+            ${discPct > 0 ? `<span class="prod-disc">-${discPct}%</span>` : ''}
+          </div>
+          <div class="prod-card-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-qv="${esc(p.id)}">View</button>
+            <button type="button" class="btn btn-primary btn-sm" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add'}</button>
           </div>
         </div>
       </article>`;
