@@ -198,8 +198,14 @@ window.DSApp = (function () {
         </div>
         <button type="button" class="icon-action" style="color:#FFFFFF;background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.3);" data-close-overlay aria-label="Close">${I.get('x', 22)}</button>
       </div>
-      <nav style="display:flex;flex-direction:column;gap:2px;">
-        ${navItems.map((item) => `<a href="${item.href}" data-close-overlay>${UI.esc(T(`nav.${item.key}`, item.label))}</a>`).join('')}
+      <nav style="display:flex;flex-direction:column;gap:4px;">
+        ${navItems.map((item) => {
+          const r = Router.parse();
+          const s0 = r.segments?.[0] || '';
+          const s1 = r.segments?.[1] || '';
+          const act = item.match === '' ? s0 === '' : (s0 === 'shop' && s1 === item.match);
+          return `<a href="${item.href}" class="${act ? 'active' : ''}"${act ? ' aria-current="page"' : ''} data-close-overlay>${UI.esc(T(`nav.${item.key}`, item.label))}</a>`;
+        }).join('')}
         <a href="#/scent-finder" data-close-overlay>${UI.esc(T('nav.scentFinder'))}</a>
         <a href="#/gift-builder" data-close-overlay>${UI.esc(T('nav.giftBuilder'))}</a>
         <a href="#/account" data-close-overlay>${UI.esc(T('nav.account'))}</a>
@@ -301,11 +307,15 @@ window.DSApp = (function () {
     window.addEventListener('hashchange', () => { closeOverlays(); renderRoute(); });
     window.addEventListener('ds:route', () => { closeOverlays(); renderRoute(); });
     window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+    let resizeTimer = null;
     window.addEventListener('resize', () => {
-      if (window.innerWidth >= 1080) {
-        document.getElementById('mobileMenu')?.classList.remove('open');
-        if (!hasOpenOverlay()) document.body.classList.remove('no-scroll');
-      }
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (window.innerWidth >= 1080) {
+          document.getElementById('mobileMenu')?.classList.remove('open');
+          if (!hasOpenOverlay()) document.body.classList.remove('no-scroll');
+        }
+      }, 120);
     }, { passive: true });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlays(); });
     document.addEventListener('pointerdown', spawnRipple, { passive: true });

@@ -79,7 +79,7 @@ window.DSViews.home = function () {
       <div class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Featured collections showcase">
         ${heroSlides.map((sl, i) => `
           <div class="hero-slide${i === 0 ? ' is-active' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
-            <img src="${esc(sl.src)}" alt="${esc(sl.label)}" ${i === 0 ? 'fetchpriority="high" loading="eager"' : 'decoding="async"'} />
+            <img src="${esc(sl.src)}" alt="${esc(sl.label)}" ${i === 0 ? 'fetchpriority="high" loading="eager"' : 'loading="lazy" decoding="async"'} />
           </div>`).join('')}
       </div>
       <div class="hero-scrim" aria-hidden="true"></div>

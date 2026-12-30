@@ -67,6 +67,7 @@ window.DSUI = (function () {
           <div class="prod-compare-row">
             ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
           </div>
+          <button type="button" class="prod-mob-add" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Bag'}</button>
         </div>
       </article>`;
   }
