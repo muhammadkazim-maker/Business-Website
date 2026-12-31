@@ -54,7 +54,6 @@ window.DSViews.home = function () {
     if (!items.length) return '';
     return `
       <section class="cat-band${band.dark ? ' is-dark-band' : ''}" id="band-${esc(band.id)}" style="--band-bg:${band.bg};--band-shade:${band.shade};--band-head:${band.head};--band-text:${band.text};--band-accent:${band.accent};--card-price:${band.cardPrice};--box-bg:${band.boxBg};--box-ink:${band.boxInk};--box-border:${band.boxBorder};">
-        <img class="cat-section-bg-blur" src="${esc(band.secImg)}" alt="" loading="lazy" decoding="async" aria-hidden="true" />
         <img class="cat-section-bg-img" src="${esc(band.secImg)}" alt="" loading="lazy" decoding="async" aria-hidden="true" />
         <div class="cat-section-shade" aria-hidden="true"></div>
         <div class="container cat-band-content">
@@ -80,8 +79,7 @@ window.DSViews.home = function () {
       <div class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Featured collections showcase">
         ${heroSlides.map((sl, i) => `
           <div class="hero-slide${i === 0 ? ' is-active' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
-            <img class="hero-slide-blur" src="${esc(sl.src)}" alt="" aria-hidden="true" ${i === 0 ? 'loading="eager"' : 'loading="lazy" decoding="async"'} />
-            <img class="hero-slide-main" src="${esc(sl.src)}" alt="${esc(sl.label)}" ${i === 0 ? 'fetchpriority="high" loading="eager"' : 'loading="lazy" decoding="async"'} />
+            <img src="${esc(sl.src)}" alt="${esc(sl.label)}" ${i === 0 ? 'fetchpriority="high" loading="eager"' : 'loading="lazy" decoding="async"'} />
           </div>`).join('')}
       </div>
       <div class="hero-scrim" aria-hidden="true"></div>
