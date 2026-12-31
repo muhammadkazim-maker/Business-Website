@@ -42,11 +42,12 @@ window.DSUI = (function () {
     const discPct = comparePKR > basePKR
       ? Math.round(((comparePKR - basePKR) / comparePKR) * 100)
       : 0;
-    const posStyle = p.imgPos ? ` style="--img-pos:${esc(p.imgPos)}"` : '';
     const isSvg = typeof p.image === 'string' && /\.svg($|\?)/i.test(p.image);
+    const posStyle = !isSvg && p.imgPos ? ` style="--img-pos:${esc(p.imgPos)}"` : '';
     const loadAttr = isSvg ? 'eager' : 'lazy';
+    const svgCls = isSvg ? ' is-svg' : '';
     const mediaHTML = p.image
-      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
+      ? `<img class="main-img${svgCls}" src="${esc(p.image)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
       : renderCategoryPlaceholder(p);
 
     return `
@@ -275,10 +276,11 @@ window.DSUI = (function () {
     let selectedVar = p.variants[0];
 
     const draw = () => {
-      const media = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover;" />` : renderCategoryPlaceholder(p);
+      const isSvg = typeof p.image === 'string' && /\.svg($|\?)/i.test(p.image);
+      const media = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:contain;object-position:center;background:${isSvg ? '#F4F5F3' : '#FFFFFF'};" />` : renderCategoryPlaceholder(p);
       content.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px;align-items:start;">
-          <div style="aspect-ratio:4/5;overflow:hidden;border-radius:var(--radius-md);border:1px solid var(--color-line);">${media}</div>
+          <div style="aspect-ratio:4/5;overflow:hidden;border-radius:var(--radius-md);border:1px solid var(--color-line);background:#FFFFFF;">${media}</div>
           <div style="display:flex;flex-direction:column;gap:14px;">
             <span class="eyebrow" style="margin:0;">${esc(getCat(p.category).name)} · ${esc(p.brand)}</span>
             <h2 style="font-size:1.95rem;">${esc(p.name)}</h2>

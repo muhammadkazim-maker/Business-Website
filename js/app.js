@@ -81,7 +81,7 @@ window.DSApp = (function () {
           return `
             <a href="#/product/${UI.esc(p.slug || p.id)}" class="search-item" data-close-overlay>
               <div style="width:52px;height:66px;flex-shrink:0;overflow:hidden;border-radius:8px;background:var(--color-ivory-deep);">
-                ${p.image ? `<img src="${UI.esc(p.image)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" />` : `<div class="mfc-placeholder" style="padding:4px;--ph-bg:${UI.esc(p.placeholderTint || cat.tint)}"><span class="ph-icon">${I.get(p.placeholderIcon || cat.icon, 20)}</span></div>`}
+                ${p.image ? `<img src="${UI.esc(p.image)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;object-position:center;background:#FFFFFF;" />` : `<div class="mfc-placeholder" style="padding:4px;--ph-bg:${UI.esc(p.placeholderTint || cat.tint)}"><span class="ph-icon">${I.get(p.placeholderIcon || cat.icon, 20)}</span></div>`}
               </div>
               <div style="min-width:0;">
                 <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-muted);">${UI.esc(cat.name)}</div>
