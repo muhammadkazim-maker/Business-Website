@@ -373,9 +373,6 @@ body.is-inner #appMain { padding-top: var(--header-offset); }
   object-position: center;
   display: block;
 }
-@media (min-width: 768px) {
-  .hero-slide img { object-position: center right; }
-}
 .hero-scrim {
   position: absolute;
   inset: 0;
