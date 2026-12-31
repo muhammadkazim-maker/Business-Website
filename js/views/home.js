@@ -17,12 +17,11 @@ window.DSViews.home = function () {
   const heroSub = s.heroSubtitleOverride || T('hero.subtitle');
   const trustList = T('trust') || [];
   const heroSlides = [
-    { src: 'assets/images/hero-bags-21x9.jpg',          label: 'Luxury Bags' },
-    { src: 'assets/images/hero-oud-perfumes-21x9.jpg',  label: 'Fine Perfumes' },
-    { src: 'assets/images/hero-slide-3-hijab.jpg',      label: 'Iranian Hijab & Namaz Chadar' },
-    { src: 'assets/images/hero-food-21x9.jpg',          label: 'Gourmet Food & Iranian Chocolates' },
-    { src: 'assets/images/hero-cosmetics-21x9.jpg',     label: 'Cosmetics & Personal Care' },
-    { src: 'assets/images/hero-banners-21x9.jpg',       label: 'Islamic Ceremonial Banners' }
+    { src: 'assets/images/hero-new-1.jpg', label: 'Luxury Bags' },
+    { src: 'assets/images/hero-new-2.jpg', label: 'Cosmetics & Personal Care' },
+    { src: 'assets/images/hero-new-3.jpg', label: 'Fine Oud Perfumes' },
+    { src: 'assets/images/hero-new-4.jpg', label: 'Islamic Ceremonial Banners' },
+    { src: 'assets/images/hero-new-5.jpg', label: 'Gourmet Food & Iranian Chocolates' }
   ];
 
   const categoryBands = [
