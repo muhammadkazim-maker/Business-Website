@@ -57,11 +57,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .section-desc { color: var(--color-charcoal-muted); max-width: 580px; font-size: var(--text-base); }
 .section-dark .section-desc, .section-emerald .section-desc { color: rgba(250,248,244,0.8); }
 
-/* Luxury Site-Wide Scroll Reveal (GPU-composited slide-up + fade-in) */
+/* Ultra-Fast Silky Scroll Reveal (GPU-composited slide-up + fade-in) */
 .reveal {
   opacity: 0;
-  transform: translate3d(0, 28px, 0);
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 22px, 0);
+  pointer-events: auto;
+  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 .reveal.reveal-visible,
@@ -201,20 +202,32 @@ body.is-inner .mfc-header-wrap {
   color: var(--color-emerald);
   flex-shrink: 0;
 }
-.mfc-search-input {
+.mfc-search-input,
+.mfc-search-input:focus,
+.mfc-search-input:focus-visible,
+.mfc-search-input:active {
   flex: 1;
   min-width: 0;
-  border: none;
-  background: transparent;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  -webkit-appearance: none;
+  appearance: none;
   color: var(--color-charcoal);
   font-family: var(--font-sans);
   font-size: 0.84rem;
   font-weight: 500;
-  outline: none;
   padding: 0;
 }
 .mfc-search-input::placeholder { color: #6B7875; }
-.mfc-search-input::-webkit-search-cancel-button { display: none; }
+.mfc-search-input::-webkit-search-decoration,
+.mfc-search-input::-webkit-search-cancel-button,
+.mfc-search-input::-webkit-search-results-button,
+.mfc-search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  display: none;
+}
 .mfc-search-clear {
   display: inline-flex;
   align-items: center;
@@ -234,7 +247,7 @@ body.is-inner .mfc-header-wrap {
   .mfc-search-clear:hover { background: var(--color-emerald); color: #FFFFFF; transform: scale(1.06); }
 }
 
-/* Dedicated Full Search Results View Below Search Bar */
+/* Dedicated Full Search Results View Below Search Bar (Smooth Fade + 10px Glide) */
 body.search-mode-open #appMain,
 body.search-mode-open #footerHost {
   display: none !important;
@@ -243,8 +256,24 @@ body.search-mode-open #footerHost {
   min-height: 100vh;
   background: var(--color-ivory);
   padding: calc(var(--header-offset) + env(safe-area-inset-top, 0px) + 18px) 0 96px;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.mfc-search-panel.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.mfc-search-panel.is-closing {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 180ms cubic-bezier(0.4, 0, 1, 1), transform 180ms cubic-bezier(0.4, 0, 1, 1);
 }
 .mfc-search-panel[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mfc-search-panel { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
 .mfc-search-panel-head {
   display: flex;
   align-items: flex-end;
@@ -2235,7 +2264,7 @@ html[dir="rtl"] .spotlight-scrim { background: linear-gradient(to left, rgba(6,7
 /* Drawers, Modals, Search, Mobile Menu, Bottom Bar, FAB, Toast */
 .backdrop { position: fixed; inset: 0; background: rgba(17,24,23,0.52); backdrop-filter: blur(2px); z-index: var(--z-backdrop); opacity: 0; pointer-events: none; transition: opacity var(--dur-base) var(--ease-luxury); }
 .backdrop.open { opacity: 1; pointer-events: auto; }
-.drawer { position: fixed; top: 0; inset-inline-end: 0; width: min(440px, 100vw); height: 100vh; background: var(--color-ivory); z-index: var(--z-drawer); display: flex; flex-direction: column; transform: translate3d(105%, 0, 0); transition: transform var(--dur-slow) var(--ease-luxury); box-shadow: var(--shadow-float); }
+.drawer { position: fixed; top: 0; inset-inline-end: 0; width: min(440px, 100vw); height: 100vh; background: var(--color-ivory); z-index: var(--z-drawer); display: flex; flex-direction: column; transform: translate3d(105%, 0, 0); transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1); box-shadow: var(--shadow-float); }
 html[dir="rtl"] .drawer { transform: translate3d(-105%, 0, 0); }
 .drawer.open { transform: translate3d(0, 0, 0); }
 .drawer-head { padding: calc(18px + env(safe-area-inset-top, 0px)) 22px 18px; border-bottom: 1px solid var(--color-line); display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; }
@@ -2254,7 +2283,7 @@ html[dir="rtl"] .drawer { transform: translate3d(-105%, 0, 0); }
 .search-item { display: flex; align-items: center; gap: 12px; padding: 10px; background: #FFFFFF; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
 .search-item:hover { border-color: var(--color-emerald); }
 
-.mobile-menu { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--color-emerald); color: var(--color-ivory); padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; overflow-y: auto; opacity: 0; pointer-events: none; transform: translate3d(0, 14px, 0); transition: opacity var(--dur-base) var(--ease-luxury), transform var(--dur-base) var(--ease-luxury); }
+.mobile-menu { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--color-emerald); color: var(--color-ivory); padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; overflow-y: auto; opacity: 0; pointer-events: none; transform: translate3d(0, 14px, 0); transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 .mobile-menu.open { opacity: 1; pointer-events: auto; transform: translate3d(0, 0, 0); }
 .mobile-menu .icon-action:hover { background: rgba(255,255,255,0.24); color: #FFFFFF; }
 .mobile-menu a { font-family: var(--font-display); font-size: 1.55rem; color: #FFFFFF; padding: 7px 0; border-bottom: 1px solid rgba(250,248,244,0.14); }
@@ -2301,7 +2330,7 @@ html[dir="rtl"] .drawer { transform: translate3d(-105%, 0, 0); }
    Universal 60fps Motion System, Tap Ripple, Tactile Feedback & Touch Guards
    ========================================================================== */
 #appMain.route-enter {
-  animation: mfcRouteEnter 240ms var(--ease-luxury) backwards;
+  animation: mfcRouteEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes mfcRouteEnter {
   from { opacity: 0; transform: translate3d(0, 10px, 0); }

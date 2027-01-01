@@ -16,6 +16,7 @@ window.DSApp = (function () {
   let searchModeOpen = false;
   let searchSelectedCat = 'all';
   let savedScrollBeforeSearch = 0;
+  let searchCloseTimer = null;
 
   function stopHeroSlider() {
     if (window.__mfcHeroSliderTimer) {
@@ -64,6 +65,8 @@ window.DSApp = (function () {
     const clearBtn = document.getElementById('mfcSearchClear');
     const pill = document.getElementById('mfcSearchPill');
     if (!panel) return;
+    clearTimeout(searchCloseTimer);
+    panel.classList.remove('is-closing');
     if (!searchModeOpen) {
       savedScrollBeforeSearch = window.scrollY || 0;
       searchModeOpen = true;
@@ -71,30 +74,50 @@ window.DSApp = (function () {
       document.body.classList.add('search-mode-open');
       panel.hidden = false;
       window.scrollTo({ top: 0, behavior: 'instant' });
+      void panel.offsetWidth;
+      panel.classList.add('is-visible');
+    } else if (!panel.classList.contains('is-visible')) {
+      panel.classList.add('is-visible');
     }
     if (clearBtn) clearBtn.hidden = false;
     pill?.classList.add('is-active');
     renderSearchResults(document.getElementById('mfcSearchInput')?.value || '');
   }
 
-  function closeSearchMode(restoreScroll = true) {
+  function closeSearchMode(restoreScroll = true, immediate = false) {
     if (!searchModeOpen) return;
     searchModeOpen = false;
     searchSelectedCat = 'all';
     clearTimeout(searchTimer);
-    document.body.classList.remove('search-mode-open');
+    clearTimeout(searchCloseTimer);
     const panel = document.getElementById('mfcSearchPanel');
     const input = document.getElementById('mfcSearchInput');
     const clearBtn = document.getElementById('mfcSearchClear');
     const pill = document.getElementById('mfcSearchPill');
-    if (panel) panel.hidden = true;
     if (input) { input.value = ''; input.blur(); }
     if (clearBtn) clearBtn.hidden = true;
     pill?.classList.remove('is-active');
-    if (restoreScroll) {
-      window.requestAnimationFrame(() => window.scrollTo({ top: savedScrollBeforeSearch, behavior: 'instant' }));
+
+    const finishClose = () => {
+      document.body.classList.remove('search-mode-open');
+      if (panel) {
+        panel.hidden = true;
+        panel.classList.remove('is-visible', 'is-closing');
+      }
+      if (restoreScroll) {
+        window.requestAnimationFrame(() => window.scrollTo({ top: savedScrollBeforeSearch, behavior: 'instant' }));
+      }
+      syncHeaderScroll();
+    };
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (immediate || prefersReduced || !panel) {
+      finishClose();
+    } else {
+      panel.classList.remove('is-visible');
+      panel.classList.add('is-closing');
+      searchCloseTimer = setTimeout(finishClose, 180);
     }
-    syncHeaderScroll();
   }
 
   function renderSearchResults(q) {
@@ -182,7 +205,7 @@ window.DSApp = (function () {
       return;
     }
 
-    // Gentle staggered glide (0ms, 50ms, 100ms... capped at 280ms per grid row)
+    // Ultra-snappy stagger (25ms steps, hard max 100ms per row)
     const rowCounters = new WeakMap();
     els.forEach((el) => {
       if (el.classList.contains('reveal-visible')) return;
@@ -190,7 +213,7 @@ window.DSApp = (function () {
       if (parent && (parent.classList.contains('product-grid') || parent.classList.contains('trust-grid') || parent.classList.contains('collections-grid') || parent.classList.contains('about-values-grid'))) {
         const idx = rowCounters.get(parent) || 0;
         rowCounters.set(parent, idx + 1);
-        el.style.transitionDelay = `${Math.min((idx % 6) * 50, 280)}ms`;
+        el.style.transitionDelay = `${Math.min((idx % 5) * 25, 100)}ms`;
       }
     });
 
@@ -201,13 +224,13 @@ window.DSApp = (function () {
           revealObserver?.unobserve(en.target);
         }
       });
-    }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+    }, { threshold: 0.01, rootMargin: '0px 0px 90px 0px' });
 
     const vh = window.innerHeight || 900;
     els.forEach((e) => {
       if (e.classList.contains('reveal-visible')) return;
       const rect = e.getBoundingClientRect();
-      if (rect.top < vh * 1.05) {
+      if (rect.top < vh * 1.1) {
         e.classList.add('reveal-visible');
       } else {
         revealObserver.observe(e);
@@ -225,7 +248,7 @@ window.DSApp = (function () {
           }
         }
       });
-    }, 650);
+    }, 360);
   }
 
   function spawnRipple(e) {
@@ -318,7 +341,7 @@ window.DSApp = (function () {
   function renderRoute() {
     try {
       stopHeroSlider();
-      closeSearchMode(false);
+      closeSearchMode(false, true);
       window.DSI18n.applyDocumentDirection();
       const route = Router.parse();
       const first = route.segments[0] || '';
