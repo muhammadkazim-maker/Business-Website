@@ -157,7 +157,7 @@ window.DSApp = (function () {
   function spawnRipple(e) {
     try {
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-      const target = e.target?.closest?.('.btn, .mfc-nav-link, .col-tile, .cat-title-box, .cat-band-link, .icon-action, .bottom-tab, .cat-mobile-filter-btn, .cat-apply-btn, .cat-reset-btn, .prod-hb-btn, .chip, .variant-pill, .quiz-opt, .admin-tab');
+      const target = e.target?.closest?.('.btn, .mfc-nav-link, .col-tile, .cat-title-box, .cat-band-link, .icon-action, .bottom-tab, .cat-mobile-filter-btn, .cat-apply-btn, .cat-reset-btn, .prod-btn, .chip, .variant-pill, .quiz-opt, .admin-tab');
       if (!target || target.disabled) return;
       const rect = target.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -317,7 +317,13 @@ window.DSApp = (function () {
         }
       }, 120);
     }, { passive: true });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlays(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeOverlays(); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-nav][role="link"]')) {
+        e.preventDefault();
+        Router.go(e.target.dataset.nav);
+      }
+    });
     document.addEventListener('pointerdown', spawnRipple, { passive: true });
     document.addEventListener('error', (e) => {
       const img = e.target;
@@ -339,6 +345,7 @@ window.DSApp = (function () {
       if (e.target.closest('[data-close-overlay]')) { closeOverlays(); return; }
       const wishBtn = e.target.closest('[data-wish]');
       if (wishBtn) {
+        e.stopPropagation();
         const added = Store.toggleWishlist(wishBtn.dataset.wish);
         const iconSize = wishBtn.closest('.prod-card') ? 12 : 15;
         wishBtn.classList.toggle('active', added);
@@ -349,11 +356,36 @@ window.DSApp = (function () {
         UI.toast(added ? 'Saved to wishlist' : 'Removed from wishlist');
         return;
       }
-      const qvBtn = e.target.closest('[data-qv]');
-      if (qvBtn) { UI.renderQuickView(qvBtn.dataset.qv); return; }
+      const cardAddBtn = e.target.closest('[data-card-add]');
+      if (cardAddBtn) {
+        e.stopPropagation();
+        if (Store.addToCart(cardAddBtn.dataset.cardAdd, cardAddBtn.dataset.var, 1)) {
+          cardAddBtn.classList.add('is-added');
+          const prevLabel = cardAddBtn.dataset.origLabel || cardAddBtn.textContent;
+          cardAddBtn.dataset.origLabel = prevLabel;
+          cardAddBtn.textContent = 'Added ✓';
+          clearTimeout(cardAddBtn._addedTimer);
+          cardAddBtn._addedTimer = setTimeout(() => {
+            cardAddBtn.classList.remove('is-added');
+            cardAddBtn.textContent = prevLabel;
+          }, 1200);
+          UI.toast('Added to My Cart');
+        }
+        return;
+      }
+      const buyNowBtn = e.target.closest('[data-buy-now]');
+      if (buyNowBtn) {
+        e.stopPropagation();
+        if (Store.addToCart(buyNowBtn.dataset.buyNow, buyNowBtn.dataset.var, 1)) {
+          UI.toast('Added to My Cart');
+          Router.go('/checkout');
+        }
+        return;
+      }
       const qaBtn = e.target.closest('[data-qadd]');
       if (qaBtn) {
-        if (Store.addToCart(qaBtn.dataset.qadd, qaBtn.dataset.var, 1)) { UI.toast('Added to bag'); openCart(); }
+        e.stopPropagation();
+        if (Store.addToCart(qaBtn.dataset.qadd, qaBtn.dataset.var, 1)) { UI.toast('Added to My Cart'); openCart(); }
         return;
       }
       const navTarget = e.target.closest('[data-nav]');

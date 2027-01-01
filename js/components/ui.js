@@ -46,28 +46,32 @@ window.DSUI = (function () {
     const isSvg = typeof p.image === 'string' && /\.svg($|\?)/i.test(p.image);
     const loadAttr = isSvg ? 'eager' : 'lazy';
     const mediaHTML = p.image
-      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />${p.hoverImage ? `<img class="hover-img" src="${esc(p.hoverImage)}" alt="" loading="lazy" decoding="async" />` : ''}`
+      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />`
       : renderCategoryPlaceholder(p);
+    const pdpHref = `#/product/${esc(p.slug || p.id)}`;
 
     return `
-      <article class="prod-card${compact ? ' is-compact' : ''} reveal in" data-prod="${esc(p.id)}">
-        <div class="prod-media" data-nav="#/product/${esc(p.slug || p.id)}" role="link" tabindex="0" aria-label="${esc(p.name)}">
+      <article class="prod-card${compact ? ' is-compact' : ''} reveal in" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
+        <div class="prod-media" data-nav="${pdpHref}" role="link" tabindex="0" aria-label="${esc(p.name)}">
           ${mediaHTML}
           <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
             ${I().get(wished ? 'heart-filled' : 'heart', 12)}
           </button>
-          <div class="prod-hover-bar">
-            <button type="button" class="prod-hb-btn" data-qv="${esc(p.id)}" aria-label="Quick view ${esc(p.name)}">Quick View</button>
-            <button type="button" class="prod-hb-btn primary" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Bag'}</button>
-          </div>
         </div>
-        <div class="prod-info" data-nav="#/product/${esc(p.slug || p.id)}">
-          <h3 class="prod-name" title="${esc(p.name)}">${esc(p.name)}</h3>
-          <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
-          <div class="prod-compare-row">
-            ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
+        <div class="prod-info">
+          <a href="${pdpHref}" class="prod-name-link">
+            <h3 class="prod-name" title="${esc(p.name)}">${esc(p.name)}</h3>
+          </a>
+          <div class="prod-price-block" data-nav="${pdpHref}">
+            <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
+            <div class="prod-compare-row">
+              ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
+            </div>
           </div>
-          <button type="button" class="prod-mob-add" data-qadd="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Bag'}</button>
+          <div class="prod-actions">
+            <button type="button" class="prod-btn prod-btn-cart" data-card-add="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Cart'}</button>
+            <button type="button" class="prod-btn prod-btn-buy" data-buy-now="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Buy Now'}</button>
+          </div>
         </div>
       </article>`;
   }
@@ -104,9 +108,10 @@ window.DSUI = (function () {
                 ${s.wishlist.length ? `<span class="icon-badge">${s.wishlist.length}</span>` : ''}
               </a>
               <a href="#/account" class="icon-action desktop-only" aria-label="${esc(T('nav.account'))}">${I().get('user', 18)}</a>
-              <button type="button" class="icon-action" id="openCartBtn" aria-label="${esc(T('nav.cart'))}">
+              <button type="button" class="icon-action header-cart-btn" id="openCartBtn" aria-label="My Cart">
                 ${I().get('bag', 18)}
-                <span class="icon-badge" id="hdrCartBadge">${summary.count}</span>
+                <span class="my-cart-label">My Cart</span>
+                <span class="icon-badge header-cart-badge" id="hdrCartBadge">${summary.count}</span>
               </button>
               <button type="button" class="icon-action mobile-only" id="openMobileMenuBtn" aria-label="Menu">${I().get('menu', 20)}</button>
             </div>
