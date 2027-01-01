@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Mahdi Flourish Collection (MFC) — Customer Account (Orders, Tracking, Wishlist, Reorder)
-   Honest notice: Passwords & sessions require server-side hashing in production.
+   Mahdi Flourish Collection (MFC) — Customer & Reseller Account Portal
+   Supabase Auth (Sign In / Customer Sign Up / Apply as Reseller)
+   + Logged-In Profile Dashboard, Role Badges & Paginated Order History
    ========================================================================== */
 
 window.DSViews = window.DSViews || {};
@@ -8,98 +9,418 @@ window.DSViewHooks = window.DSViewHooks || {};
 
 window.DSViews.account = function (route) {
   const { esc, renderProductCard } = window.DSUI;
+  const I = window.DSIcons;
   const s = window.DSStore.state;
-  const tab = route.query.get('tab') || 'orders';
-
+  const B = window.MFCBackend;
+  const user = B?.user || null;
+  const profile = B?.profile || null;
+  const tab = route.query.get('tab') || (user ? 'orders' : 'signin');
   const wishlistProds = s.wishlist.map((id) => window.DSStore.getProductById(id)).filter(Boolean);
 
-  return `
-    <div class="page-banner"><div class="container"><h1>Your Account</h1><p>Manage orders, tracking updates, saved addresses, and your MFC wishlist.</p></div></div>
-    <div class="container section">
-        <div class="notice" style="margin-bottom:24px;font-size:0.78rem;"><strong>Security note:</strong> This preview uses browser storage only. Before launching publicly, connect real server-side authentication with hashed passwords (bcrypt/Argon2), rate limiting, and HTTPS cookies.</div>
-
-        <div class="chip-row" style="margin-bottom:24px;">
-          <a href="#/account?tab=orders" class="btn ${tab === 'orders' ? 'btn-primary' : 'btn-outline'} btn-sm">Orders (${s.orders.length})</a>
-          <a href="#/account?tab=wishlist" class="btn ${tab === 'wishlist' ? 'btn-primary' : 'btn-outline'} btn-sm">Wishlist (${wishlistProds.length})</a>
-          <a href="#/account?tab=profile" class="btn ${tab === 'profile' ? 'btn-primary' : 'btn-outline'} btn-sm">${s.currentUser ? 'Profile' : 'Sign In / Join'}</a>
+  if (!user) {
+    const authTab = ['signin', 'signup', 'reseller', 'wishlist'].includes(tab) ? tab : 'signin';
+    return `
+      <div class="page-banner">
+        <div class="container">
+          <span class="eyebrow" style="color:var(--color-gold-light);">Mahdi Flourish Account</span>
+          <h1>Sign In &amp; Join MFC</h1>
+          <p>Access your persistent order history, wishlist, or apply for a Verified Reseller account.</p>
         </div>
+      </div>
+      <div class="container section">
+        <div class="mfc-auth-shell">
+          <div class="mfc-auth-tabs" role="tablist" aria-label="Account options">
+            <a href="#/account?tab=signin" class="mfc-auth-tab${authTab === 'signin' ? ' active' : ''}" role="tab" aria-selected="${authTab === 'signin'}">Sign In</a>
+            <a href="#/account?tab=signup" class="mfc-auth-tab${authTab === 'signup' ? ' active' : ''}" role="tab" aria-selected="${authTab === 'signup'}">Customer Sign Up</a>
+            <a href="#/account?tab=reseller" class="mfc-auth-tab${authTab === 'reseller' ? ' active' : ''}" role="tab" aria-selected="${authTab === 'reseller'}">Apply as Reseller</a>
+            <a href="#/account?tab=wishlist" class="mfc-auth-tab${authTab === 'wishlist' ? ' active' : ''}" role="tab" aria-selected="${authTab === 'wishlist'}">Wishlist (${wishlistProds.length})</a>
+          </div>
 
-        ${tab === 'wishlist' ? `
-          ${wishlistProds.length ? `<div class="product-grid">${wishlistProds.map(renderProductCard).join('')}</div>`
-          : `<div class="panel-box" style="text-align:center;padding:48px;"><h3>Your wishlist is empty</h3><p style="color:var(--color-muted);margin:8px 0 18px;">Tap the heart icon on any food or perfume piece to save it here.</p><a href="#/shop" class="btn btn-primary">Browse Collection</a></div>`}` : ''}
+          <div id="authFeedback" class="mfc-auth-feedback" hidden role="status" aria-live="polite"></div>
 
-        ${tab === 'orders' ? `
-          ${s.orders.length ? `<div style="display:flex;flex-direction:column;gap:16px;">
-            ${s.orders.map((o) => `
-              <div class="panel-box">
-                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--color-line);padding-bottom:12px;">
-                  <div><strong>${esc(o.ref)}</strong> · <span style="font-size:0.8rem;color:var(--color-muted);">${esc(window.DSI18n.formatDate(o.date))}</span></div>
-                  <div><span class="badge badge-gold">${esc(o.status)}</span> <strong class="tabular" style="margin-inline-start:10px;">${esc(o.totalFormatted)}</strong></div>
-                </div>
-                <div style="font-size:var(--text-sm);margin:12px 0;">${o.items.map((i) => `${esc(i.name)} × ${i.qty}`).join(', ')}</div>
-                <div class="timeline">
-                  ${['Order Placed', 'Packed', 'Shipped', 'Delivered'].map((st) => `<div class="tl-step ${(o.timeline || []).includes(st) ? 'done' : ''}">${st}</div>`).join('')}
-                </div>
-                <button type="button" class="btn btn-outline btn-sm" style="margin-top:14px;" data-reorder="${esc(o.ref)}">Reorder Items</button>
-              </div>`).join('')}
-          </div>`
-          : `<div class="panel-box" style="text-align:center;padding:48px;"><h3>No orders yet</h3><p style="color:var(--color-muted);margin:8px 0 18px;">Orders placed during checkout will appear here with live tracking status updates from Admin.</p><a href="#/shop" class="btn btn-primary">Start Shopping</a></div>`}` : ''}
+          ${authTab === 'signin' ? `
+            <form class="mfc-auth-card panel-box" id="sbSignInForm" novalidate>
+              <div class="mfc-auth-card-head">
+                <h2>Welcome Back</h2>
+                <p>Sign in with your email and password to view orders and saved details.</p>
+              </div>
+              <div class="field">
+                <label for="liEmail">Email Address *</label>
+                <input id="liEmail" class="input" type="email" autocomplete="email" required placeholder="you@example.com" />
+              </div>
+              <div class="field">
+                <label for="liPass">Password *</label>
+                <input id="liPass" class="input" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="liSubmitBtn">Sign In</button>
+              <div class="mfc-auth-switch">
+                New to MFC? <a href="#/account?tab=signup">Create Customer Account</a> · <a href="#/account?tab=reseller">Apply as Reseller</a>
+              </div>
+            </form>` : ''}
 
-        ${tab === 'profile' ? `
-          ${s.currentUser ? `
-            <div class="panel-box" style="max-width:540px;">
-              <h2 style="font-size:1.8rem;margin-bottom:8px;">Welcome, ${esc(s.currentUser.name)}</h2>
-              <p style="color:var(--color-muted);margin-bottom:18px;">${esc(s.currentUser.email)}</p>
-              <button type="button" class="btn btn-outline" id="logoutBtn">Sign Out</button>
-            </div>` : `
-            <div class="form-2">
-              <form class="panel-box" id="signupForm" style="display:flex;flex-direction:column;gap:12px;">
-                <h3 style="font-size:1.5rem;">Create Account</h3>
-                <div class="field"><label>Full Name</label><input id="suName" class="input" required /></div>
-                <div class="field"><label>Email</label><input id="suEmail" class="input" type="email" required /></div>
-                <div class="field"><label>Password (local demo)</label><input id="suPass" class="input" type="password" required minlength="6" /></div>
-                <button type="submit" class="btn btn-primary">Sign Up</button>
-              </form>
-              <form class="panel-box" id="loginForm" style="display:flex;flex-direction:column;gap:12px;">
-                <h3 style="font-size:1.5rem;">Sign In &amp; Password Reset</h3>
-                <div class="field"><label>Email</label><input id="liEmail" class="input" type="email" required /></div>
-                <div class="field"><label>Password</label><input id="liPass" class="input" type="password" required /></div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                  <button type="submit" class="btn btn-primary">Sign In</button>
-                  <button type="button" class="btn btn-outline btn-sm" id="resetPwdBtn">Reset Password</button>
+          ${authTab === 'signup' ? `
+            <form class="mfc-auth-card panel-box" id="sbSignUpForm" novalidate>
+              <div class="mfc-auth-card-head">
+                <h2>Customer Sign Up</h2>
+                <p>Create your free account for faster checkout and persistent order tracking.</p>
+              </div>
+              <div class="form-2">
+                <div class="field">
+                  <label for="suName">Full Name *</label>
+                  <input id="suName" class="input" type="text" autocomplete="name" required placeholder="e.g. Ayesha Khan" />
                 </div>
-              </form>
-            </div>`}` : ''}
+                <div class="field">
+                  <label for="suCity">City *</label>
+                  <input id="suCity" class="input" type="text" autocomplete="address-level2" required placeholder="e.g. Lahore" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="suPhone">WhatsApp / Phone *</label>
+                <input id="suPhone" class="input" type="tel" autocomplete="tel" required placeholder="+92 300 1234567" />
+              </div>
+              <div class="field">
+                <label for="suEmail">Email Address *</label>
+                <input id="suEmail" class="input" type="email" autocomplete="email" required placeholder="you@example.com" />
+              </div>
+              <div class="field">
+                <label for="suPass">Password * (min 6 characters)</label>
+                <input id="suPass" class="input" type="password" autocomplete="new-password" required minlength="6" placeholder="Create a strong password" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="suSubmitBtn">Create Account</button>
+              <div class="mfc-auth-switch">
+                Already have an account? <a href="#/account?tab=signin">Sign In</a>
+              </div>
+            </form>` : ''}
+
+          ${authTab === 'reseller' ? `
+            <form class="mfc-auth-card panel-box mfc-auth-card-reseller" id="sbResellerForm" novalidate>
+              <div class="mfc-auth-card-head">
+                <span class="badge badge-gold" style="margin-bottom:8px;">Partner Program</span>
+                <h2>Apply as Reseller</h2>
+                <p>Submit your shop or social page details. Our Admin reviews applications promptly before unlocking reseller status.</p>
+              </div>
+              <div class="form-2">
+                <div class="field">
+                  <label for="rsName">Full Name *</label>
+                  <input id="rsName" class="input" type="text" required placeholder="Your full name" />
+                </div>
+                <div class="field">
+                  <label for="rsBiz">Shop / Page Name *</label>
+                  <input id="rsBiz" class="input" type="text" required placeholder="e.g. Noor Boutique" />
+                </div>
+              </div>
+              <div class="form-2">
+                <div class="field">
+                  <label for="rsPhone">WhatsApp / Phone *</label>
+                  <input id="rsPhone" class="input" type="tel" required placeholder="+92 300 1234567" />
+                </div>
+                <div class="field">
+                  <label for="rsCity">City *</label>
+                  <input id="rsCity" class="input" type="text" required placeholder="e.g. Karachi" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="rsEmail">Email Address *</label>
+                <input id="rsEmail" class="input" type="email" autocomplete="email" required placeholder="shop@example.com" />
+              </div>
+              <div class="field">
+                <label for="rsPass">Password * (min 6 characters)</label>
+                <input id="rsPass" class="input" type="password" autocomplete="new-password" required minlength="6" placeholder="Create a password" />
+              </div>
+              <button type="submit" class="btn btn-gold btn-block" id="rsSubmitBtn">Submit Reseller Application</button>
+              <div class="mfc-auth-switch">
+                Already registered? <a href="#/account?tab=signin">Sign In</a>
+              </div>
+            </form>` : ''}
+
+          ${authTab === 'wishlist' ? `
+            <div>
+              ${wishlistProds.length
+                ? `<div class="product-grid">${wishlistProds.map((p) => renderProductCard(p, true)).join('')}</div>`
+                : `<div class="panel-box" style="text-align:center;padding:48px 24px;">
+                    <div style="opacity:.4;margin-bottom:10px;">${I.get('heart', 32)}</div>
+                    <h3>Your wishlist is empty</h3>
+                    <p style="color:var(--color-muted);margin:8px 0 18px;">Tap the heart icon on any product to save it here.</p>
+                    <a href="#/shop" class="btn btn-primary">Browse Collection</a>
+                  </div>`}
+            </div>` : ''}
+        </div>
       </div>`;
+  }
+
+  // Logged-In Account Dashboard
+  const roleInfo = B.getRoleInfo();
+  const displayName = profile?.full_name || user.user_metadata?.full_name || (user.email || '').split('@')[0];
+  const displayEmail = profile?.email || user.email || '';
+  const resellerStatus = profile?.reseller_status || 'none';
+  const isAdmin = profile?.role === 'admin';
+  const dashTab = tab === 'wishlist' ? 'wishlist' : 'orders';
+
+  return `
+    <div class="page-banner">
+      <div class="container">
+        <span class="eyebrow" style="color:var(--color-gold-light);">My Account</span>
+        <h1>Welcome, ${esc(displayName)}</h1>
+        <p>${esc(displayEmail)}</p>
+      </div>
+    </div>
+    <div class="container section">
+      <div class="mfc-profile-card panel-box reveal">
+        <div class="mfc-profile-main">
+          <div class="mfc-profile-avatar" aria-hidden="true">${esc(displayName.slice(0, 1).toUpperCase())}</div>
+          <div>
+            <div class="mfc-profile-name-row">
+              <h2>${esc(displayName)}</h2>
+              <span class="mfc-role-badge ${esc(roleInfo.badgeClass)}">${esc(roleInfo.label)}</span>
+            </div>
+            <div class="mfc-profile-meta">
+              <span>${I.get('mail', 13)} ${esc(displayEmail)}</span>
+              ${profile?.phone ? `<span>${I.get('message', 13)} ${esc(profile.phone)}</span>` : ''}
+              ${profile?.city ? `<span>${I.get('globe', 13)} ${esc(profile.city)}</span>` : ''}
+              ${profile?.business_name ? `<span><strong>Shop:</strong> ${esc(profile.business_name)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="mfc-profile-actions">
+          ${isAdmin ? `<a href="#/admin" class="btn btn-gold btn-sm">Open Admin Portal ${I.get('arrow-right', 14)}</a>` : ''}
+          ${!isAdmin && resellerStatus === 'none' ? `<button type="button" class="btn btn-outline btn-sm" id="showResellerApplyBtn">Apply for Reseller Account</button>` : ''}
+          <button type="button" class="btn btn-outline btn-sm" id="sbSignOutBtn">Sign Out</button>
+        </div>
+      </div>
+
+      ${!isAdmin && resellerStatus === 'none' ? `
+        <form class="panel-box mfc-reseller-inline" id="inlineResellerForm" hidden>
+          <div class="mfc-reseller-inline-copy">
+            <h3>Apply for Reseller Account</h3>
+            <p>Enter your Shop or Social Page name to submit your application for Admin review.</p>
+          </div>
+          <div class="mfc-reseller-inline-controls">
+            <input id="inlineBizName" class="input" type="text" required placeholder="Shop / Page Name" />
+            <button type="submit" class="btn btn-gold btn-sm" id="inlineBizSubmitBtn">Submit Application</button>
+            <button type="button" class="btn btn-outline btn-sm" id="inlineBizCancelBtn">Cancel</button>
+          </div>
+        </form>` : ''}
+
+      <div id="dashFeedback" class="mfc-auth-feedback" hidden role="status" aria-live="polite" style="margin-top:16px;"></div>
+
+      <div class="mfc-dash-tabs">
+        <a href="#/account?tab=orders" class="btn ${dashTab === 'orders' ? 'btn-primary' : 'btn-outline'} btn-sm">My Order History</a>
+        <a href="#/account?tab=wishlist" class="btn ${dashTab === 'wishlist' ? 'btn-primary' : 'btn-outline'} btn-sm">Wishlist (${wishlistProds.length})</a>
+      </div>
+
+      ${dashTab === 'orders' ? `
+        <div id="ordersListHost" class="mfc-orders-host">
+          <div class="panel-box" style="text-align:center;padding:36px;color:var(--color-muted);">Loading your orders...</div>
+        </div>
+        <div id="ordersLoadMoreWrap" style="text-align:center;margin-top:18px;" hidden>
+          <button type="button" class="btn btn-outline" id="ordersLoadMoreBtn">Load More Orders</button>
+        </div>` : ''}
+
+      ${dashTab === 'wishlist' ? `
+        ${wishlistProds.length
+          ? `<div class="product-grid">${wishlistProds.map((p) => renderProductCard(p, true)).join('')}</div>`
+          : `<div class="panel-box" style="text-align:center;padding:48px 24px;">
+              <h3>Your wishlist is empty</h3>
+              <p style="color:var(--color-muted);margin:8px 0 18px;">Tap the heart icon on any product to save it here.</p>
+              <a href="#/shop" class="btn btn-primary">Browse Collection</a>
+            </div>`}` : ''}
+    </div>`;
 };
 
-window.DSViewHooks.account = function () {
-  const { toast } = window.DSUI;
-  const Store = window.DSStore;
-  document.querySelectorAll('[data-reorder]').forEach((b) => b.addEventListener('click', () => {
-    const o = Store.state.orders.find((x) => x.ref === b.dataset.reorder);
-    o?.items.forEach((i) => { if (i.productId) Store.addToCart(i.productId, i.variantId, i.qty); });
-    toast('Items added back to bag');
-    window.DSApp.openCart();
-  }));
-  document.getElementById('signupForm')?.addEventListener('submit', (e) => {
+window.DSViewHooks.account = function (route) {
+  const { esc, toast } = window.DSUI;
+  const B = window.MFCBackend;
+  const Cur = window.DSI18n;
+  const showFeedback = (elId, msg, isErr = false) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.hidden = false;
+    el.className = `mfc-auth-feedback ${isErr ? 'is-error' : 'is-success'}`;
+    el.textContent = msg;
+  };
+  const setLoading = (btn, loading, busyLabel) => {
+    if (!btn) return;
+    if (loading) {
+      btn.dataset.origLabel = btn.textContent;
+      btn.textContent = busyLabel || 'Please wait...';
+      btn.disabled = true;
+    } else {
+      btn.textContent = btn.dataset.origLabel || btn.textContent;
+      btn.disabled = false;
+    }
+  };
+
+  // Sign In
+  document.getElementById('sbSignInForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const user = { name: document.getElementById('suName').value.trim(), email: document.getElementById('suEmail').value.trim() };
-    Store.state.customers.push({ ...user, joined: new Date().toISOString(), addresses: [] });
-    Store.state.currentUser = user;
-    Store.emit();
-    toast('Account created');
+    const email = document.getElementById('liEmail')?.value.trim();
+    const pass = document.getElementById('liPass')?.value || '';
+    if (!email || !pass) { showFeedback('authFeedback', 'Please enter both your email and password.', true); return; }
+    const btn = document.getElementById('liSubmitBtn');
+    setLoading(btn, true, 'Signing in...');
+    const res = await B.signIn(email, pass);
+    setLoading(btn, false);
+    if (!res.ok) { showFeedback('authFeedback', res.error, true); return; }
+    toast('Welcome back to MFC');
+    window.DSRouter.go('/account?tab=orders');
+  });
+
+  // Customer Sign Up
+  document.getElementById('sbSignUpForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const full_name = document.getElementById('suName')?.value.trim();
+    const city = document.getElementById('suCity')?.value.trim();
+    const phone = document.getElementById('suPhone')?.value.trim();
+    const email = document.getElementById('suEmail')?.value.trim();
+    const password = document.getElementById('suPass')?.value || '';
+    if (!full_name || !city || !phone || !email || password.length < 6) {
+      showFeedback('authFeedback', 'Please complete all fields (password minimum 6 characters).', true);
+      return;
+    }
+    const btn = document.getElementById('suSubmitBtn');
+    setLoading(btn, true, 'Creating account...');
+    const res = await B.signUpCustomer({ full_name, email, password, phone, city });
+    setLoading(btn, false);
+    if (!res.ok) { showFeedback('authFeedback', res.error, true); return; }
+    if (res.needsConfirmation) {
+      showFeedback('authFeedback', 'Account created! Please check your email inbox to verify your account before signing in.', false);
+      e.target.reset();
+      return;
+    }
+    toast('Customer account created');
+    window.DSRouter.go('/account?tab=orders');
+  });
+
+  // Reseller Sign Up
+  document.getElementById('sbResellerForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const full_name = document.getElementById('rsName')?.value.trim();
+    const business_name = document.getElementById('rsBiz')?.value.trim();
+    const phone = document.getElementById('rsPhone')?.value.trim();
+    const city = document.getElementById('rsCity')?.value.trim();
+    const email = document.getElementById('rsEmail')?.value.trim();
+    const password = document.getElementById('rsPass')?.value || '';
+    if (!full_name || !business_name || !phone || !city || !email || password.length < 6) {
+      showFeedback('authFeedback', 'Please fill in all fields including Shop/Page Name (password min 6 chars).', true);
+      return;
+    }
+    const btn = document.getElementById('rsSubmitBtn');
+    setLoading(btn, true, 'Submitting...');
+    const res = await B.signUpReseller({ full_name, business_name, email, password, phone, city });
+    setLoading(btn, false);
+    if (!res.ok) { showFeedback('authFeedback', res.error, true); return; }
+    if (res.needsConfirmation) {
+      showFeedback('authFeedback', 'Application submitted! Please confirm your email. Admin will review your reseller status shortly.', false);
+      e.target.reset();
+      return;
+    }
+    toast('Reseller application submitted');
+    window.DSRouter.go('/account?tab=orders');
+  });
+
+  // Logged-In: Sign Out
+  document.getElementById('sbSignOutBtn')?.addEventListener('click', async () => {
+    await B.signOut();
+    toast('Signed out');
+    window.DSRouter.go('/account?tab=signin');
+  });
+
+  // Logged-In: Inline Reseller Application
+  document.getElementById('showResellerApplyBtn')?.addEventListener('click', () => {
+    const f = document.getElementById('inlineResellerForm');
+    if (f) { f.hidden = false; document.getElementById('inlineBizName')?.focus(); }
+  });
+  document.getElementById('inlineBizCancelBtn')?.addEventListener('click', () => {
+    const f = document.getElementById('inlineResellerForm');
+    if (f) f.hidden = true;
+  });
+  document.getElementById('inlineResellerForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const biz = document.getElementById('inlineBizName')?.value.trim();
+    if (!biz) { showFeedback('dashFeedback', 'Please enter your Shop or Page name.', true); return; }
+    const btn = document.getElementById('inlineBizSubmitBtn');
+    setLoading(btn, true, 'Submitting...');
+    const res = await B.applyForReseller(biz);
+    setLoading(btn, false);
+    if (!res.ok) { showFeedback('dashFeedback', res.error, true); return; }
+    toast('Reseller application submitted for Admin review');
     window.DSApp.renderRoute();
   });
-  document.getElementById('loginForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const email = document.getElementById('liEmail').value.trim();
-    const found = Store.state.customers.find((c) => c.email === email) || { name: email.split('@')[0], email };
-    Store.state.currentUser = found;
-    Store.emit();
-    toast('Signed in');
-    window.DSApp.renderRoute();
-  });
-  document.getElementById('resetPwdBtn')?.addEventListener('click', () => toast('In production, a password reset link is emailed securely.'));
-  document.getElementById('logoutBtn')?.addEventListener('click', () => { Store.state.currentUser = null; Store.emit(); window.DSApp.renderRoute(); });
+
+  // Logged-In: Paginated Order History (.limit(20) + Load More)
+  const ordersHost = document.getElementById('ordersListHost');
+  const loadMoreWrap = document.getElementById('ordersLoadMoreWrap');
+  const loadMoreBtn = document.getElementById('ordersLoadMoreBtn');
+  if (B?.user && ordersHost) {
+    let loadedOrders = [];
+    const PAGE_SIZE = 20;
+
+    const statusBadgeClass = (st) => {
+      const k = String(st || 'pending').toLowerCase();
+      if (k === 'confirmed') return 'mfc-st-confirmed';
+      if (k === 'shipped') return 'mfc-st-shipped';
+      if (k === 'delivered') return 'mfc-st-delivered';
+      if (k === 'cancelled') return 'mfc-st-cancelled';
+      return 'mfc-st-pending';
+    };
+
+    const renderOrderList = (errMsg = null) => {
+      if (errMsg && !loadedOrders.length) {
+        ordersHost.innerHTML = `<div class="panel-box" style="text-align:center;padding:38px 20px;">
+          <h3 style="margin-bottom:8px;">Could not load order history</h3>
+          <p style="font-size:var(--text-sm);color:var(--color-muted);">${esc(errMsg)}</p>
+        </div>`;
+        return;
+      }
+      if (!loadedOrders.length) {
+        ordersHost.innerHTML = `<div class="panel-box" style="text-align:center;padding:48px 20px;">
+          <div style="opacity:.4;margin-bottom:10px;">${window.DSIcons.get('bag', 34)}</div>
+          <h3>No orders yet</h3>
+          <p style="color:var(--color-muted);margin:8px 0 18px;">Orders placed during checkout will appear here with live status updates.</p>
+          <a href="#/shop" class="btn btn-primary">Start Shopping</a>
+        </div>`;
+        return;
+      }
+      ordersHost.innerHTML = loadedOrders.map((o) => {
+        const items = Array.isArray(o.order_items) ? o.order_items : [];
+        const addr = [o.shipping_address, o.city, o.country].filter(Boolean).join(', ');
+        return `
+          <article class="panel-box mfc-order-card reveal reveal-visible">
+            <div class="mfc-order-head">
+              <div>
+                <strong class="mfc-order-num">${esc(o.order_number || o.id)}</strong>
+                <span class="mfc-order-date">${esc(Cur.formatDate(o.created_at))}</span>
+                ${o.order_type === 'reseller' ? `<span class="badge badge-gold" style="margin-inline-start:6px;">Reseller</span>` : ''}
+              </div>
+              <div class="mfc-order-head-right">
+                <span class="mfc-status-pill ${statusBadgeClass(o.status)}">${esc(String(o.status || 'pending').replace(/\b\w/g, (c) => c.toUpperCase()))}</span>
+                <strong class="tabular mfc-order-total">${esc(Cur.formatAmount(o.total_amount || 0, o.currency || 'PKR'))}</strong>
+              </div>
+            </div>
+            ${items.length ? `
+              <ul class="mfc-order-items">
+                ${items.map((it) => `<li><span>${esc(it.title)}${it.variant_label ? ` <small>(${esc(it.variant_label)})</small>` : ''} × ${Number(it.quantity || 1)}</span><strong class="tabular">${esc(Cur.formatAmount(it.line_total || ((it.unit_price || 0) * (it.quantity || 1)), o.currency || 'PKR'))}</strong></li>`).join('')}
+              </ul>` : ''}
+            ${addr ? `<div class="mfc-order-addr"><strong>Ship to:</strong> ${esc(addr)}</div>` : ''}
+          </article>`;
+      }).join('');
+    };
+
+    const loadPage = async (offset = 0) => {
+      if (loadMoreBtn) { loadMoreBtn.disabled = true; loadMoreBtn.textContent = 'Loading...'; }
+      const res = await B.fetchOrders({ limit: PAGE_SIZE, offset });
+      if (!res.ok) {
+        if (loadMoreWrap) loadMoreWrap.hidden = true;
+        renderOrderList(res.error);
+        return;
+      }
+      loadedOrders = offset === 0 ? res.orders : [...loadedOrders, ...res.orders];
+      renderOrderList();
+      if (loadMoreWrap) loadMoreWrap.hidden = !res.hasMore;
+      if (loadMoreBtn) { loadMoreBtn.disabled = false; loadMoreBtn.textContent = 'Load More Orders'; }
+    };
+
+    loadMoreBtn?.addEventListener('click', () => loadPage(loadedOrders.length));
+    loadPage(0);
+  }
 };

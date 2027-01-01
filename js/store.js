@@ -60,7 +60,10 @@
   }
 
   function getProducts() {
-    return Array.isArray(state.productOverrides) ? state.productOverrides : (window.DSProducts || []);
+    if (Array.isArray(state.productOverrides)) return state.productOverrides;
+    const remote = window.MFCBackend?.getRemoteProducts?.();
+    if (Array.isArray(remote) && remote.length > 0) return remote;
+    return window.DSProducts || [];
   }
 
   function getCurrencies() {

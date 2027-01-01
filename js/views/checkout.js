@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Mahdi Flourish Collection (MFC) — 3-Step Country-Aware Guest Checkout
-   - Dynamic address labels & dial code by country
-   - Per-product country restriction blocking
-   - COD shown ONLY in enabled countries
-   - Unconnected gateways hidden from customers
+   Mahdi Flourish Collection (MFC) — 3-Step Country-Aware Checkout
+   - Pre-fills Name, Email, Phone, City from Supabase currentProfile
+   - Saves real orders to public.orders + public.order_items
+   - Graceful fallback if DB permissions/offline prevent saving
+   - Order Confirmed screen with View My Orders + 1-click WhatsApp confirmation
    ========================================================================== */
 
 window.DSViews = window.DSViews || {};
@@ -11,16 +11,16 @@ window.DSViewHooks = window.DSViewHooks || {};
 
 window.DSViews.checkout = function () {
   const sum = window.DSStore.getCartSummary();
-  if (!sum.items.length) {
+  if (!sum.items.length && !window.__lastOrder) {
     return `
       <div class="container section" style="text-align:center;max-width:560px;">
-        <h1 style="font-size:2.3rem;margin-bottom:10px;">Your bag is empty</h1>
+        <h1 style="font-size:2.3rem;margin-bottom:10px;">Your cart is empty</h1>
         <p style="margin-bottom:24px;color:var(--color-muted);">Add an item from Mahdi Flourish Collection before checking out.</p>
         <a href="#/shop" class="btn btn-primary">Explore Collection</a>
       </div>`;
   }
   return `
-    <div class="page-banner"><div class="container"><h1>Checkout</h1><p>3-step guest checkout with transparent shipping, tax &amp; country eligibility checks.</p></div></div>
+    <div class="page-banner"><div class="container"><h1>Checkout</h1><p>3-step checkout with transparent shipping, tax &amp; country eligibility checks.</p></div></div>
     <div class="container section" id="checkoutRoot"></div>`;
 };
 
@@ -30,18 +30,42 @@ window.DSViewHooks.checkout = function () {
   const { esc, toast } = window.DSUI;
   const Cur = window.DSI18n;
   const Store = window.DSStore;
+  const B = window.MFCBackend;
+  const prof = B?.profile || null;
+  const authUser = B?.user || null;
+
   let step = 1;
+  let placing = false;
   let formData = {
-    email: Store.state.currentUser?.email || '',
-    name: Store.state.currentUser?.name || '',
+    email: prof?.email || authUser?.email || Store.state.currentUser?.email || '',
+    name: prof?.full_name || Store.state.currentUser?.name || '',
     country: Store.state.country,
-    phone: '',
+    phone: prof?.phone || '',
     address: '',
-    city: '',
+    city: prof?.city || '',
     region: '',
     postal: '',
     payment: 'cod'
   };
+
+  function buildWhatsAppUrl(ord) {
+    const brand = Store.getBrand();
+    const num = String(brand.whatsappNumber || '923000000000').replace(/\D/g, '');
+    const itemsText = (ord.items || []).map((i) => `- ${i.name} × ${i.qty} (${Cur.formatAmount(i.lineDisplay || 0, ord.currency)})`).join('\n');
+    const addr = [ord.customer?.address, ord.customer?.city, ord.customer?.country].filter(Boolean).join(', ');
+    const msg = [
+      `Assalam-o-Alaikum *Mahdi Flourish Collection*!`,
+      `I would like to confirm my order:`,
+      `*Order #:* ${ord.ref}`,
+      `*Name:* ${ord.customer?.name || ''}`,
+      `*Phone:* ${ord.customer?.phone || ''}`,
+      `*Address:* ${addr}`,
+      `*Payment:* ${ord.paymentLabel}`,
+      `*Items:*\n${itemsText}`,
+      `*Total:* ${ord.totalFormatted}`
+    ].join('\n');
+    return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+  }
 
   function render() {
     const sum = Store.getCartSummary();
@@ -49,6 +73,38 @@ window.DSViewHooks.checkout = function () {
     const ctry = countries[formData.country] || countries.PK;
     const availableGateways = window.DSConfig.paymentGateways.filter((g) => g.connected && g.countries.includes(formData.country));
     if (!availableGateways.some((g) => g.id === formData.payment)) formData.payment = availableGateways[0]?.id || 'bank';
+
+    if (step === 4 && window.__lastOrder) {
+      const o = window.__lastOrder;
+      const waUrl = buildWhatsAppUrl(o);
+      root.innerHTML = `
+        <div class="panel-box mfc-confirmed-card">
+          <div style="color:var(--color-success);margin-bottom:12px;">${window.DSIcons.get('check-circle', 46)}</div>
+          <span class="badge badge-gold">Order Number: ${esc(o.ref)}</span>
+          <h2 style="font-size:2.35rem;margin:14px 0 8px;">Order Confirmed</h2>
+          <p style="margin-bottom:18px;color:var(--color-charcoal-muted);">
+            Thank you${o.customer?.name ? `, <strong>${esc(o.customer.name)}</strong>` : ''}! Your order total is <strong>${esc(o.totalFormatted)}</strong> via <strong>${esc(o.paymentLabel)}</strong>.
+          </p>
+          ${o.savedRemote
+            ? `<div class="notice" style="margin-bottom:18px;text-align:left;background:#ECF5F3;border-color:rgba(10,107,92,0.3);color:#064E43;"><strong>Saved to your account history:</strong> Our team will confirm your order shortly.</div>`
+            : `<div class="notice warn" style="margin-bottom:18px;text-align:left;"><strong>Saved locally:</strong> Could not sync online right now (${esc(o.syncNote || 'database permissions pending')}). Please send your order on WhatsApp below so our team confirms it right away!</div>`}
+          <div class="mfc-confirmed-summary">
+            ${(o.items || []).map((i) => `<div class="sum-line"><span>${esc(i.name)} × ${i.qty}</span><strong class="tabular">${esc(Cur.formatAmount(i.lineDisplay || 0, o.currency))}</strong></div>`).join('')}
+            <div class="sum-line total"><span>Total</span><span class="tabular">${esc(o.totalFormatted)}</span></div>
+          </div>
+          <div class="mfc-confirmed-actions">
+            <a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">${window.DSIcons.get('message', 16)} Send Order on WhatsApp</a>
+            <a href="#/account?tab=orders" class="btn btn-primary">View My Orders</a>
+            <a href="#/" class="btn btn-outline">Continue Shopping</a>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (!sum.items.length) {
+      root.innerHTML = `<div class="panel-box" style="text-align:center;padding:48px;"><h3>Your cart is empty</h3><a href="#/shop" class="btn btn-primary" style="margin-top:16px;">Explore Collection</a></div>`;
+      return;
+    }
 
     const summaryHTML = `
       <aside class="panel-box" style="height:fit-content;">
@@ -68,33 +124,18 @@ window.DSViewHooks.checkout = function () {
         <div class="notice" style="margin-top:14px;font-size:0.76rem;">${esc(ctry.dutyNotice)}</div>
       </aside>`;
 
-    if (step === 4 && window.__lastOrder) {
-      const o = window.__lastOrder;
-      root.innerHTML = `
-        <div class="panel-box" style="max-width:680px;margin:0 auto;text-align:center;padding:48px 28px;">
-          <div style="color:var(--color-success);margin-bottom:12px;">${window.DSIcons.get('check-circle', 44)}</div>
-          <span class="badge badge-gold">Order Reference: ${esc(o.ref)}</span>
-          <h2 style="font-size:2.4rem;margin:14px 0 8px;">Order Confirmed (Demo Mode)</h2>
-          <p style="margin-bottom:20px;color:var(--color-charcoal-muted);">Saved to your Order History for <strong>${esc(o.totalFormatted)}</strong> via <strong>${esc(o.paymentLabel)}</strong>. In production, a confirmation email is dispatched automatically from the server.</p>
-          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-            <a href="#/account" class="btn btn-primary">Track Order in Account</a>
-            <a href="#/" class="btn btn-outline">Return Home</a>
-          </div>
-        </div>`;
-      return;
-    }
-
     root.innerHTML = `
       <div class="steps-bar">
         <span class="step-item ${step === 1 ? 'active' : ''}"><span class="step-num">1</span> Contact &amp; Details</span>
         <span class="step-item ${step === 2 ? 'active' : ''}"><span class="step-num">2</span> Delivery &amp; Eligibility</span>
         <span class="step-item ${step === 3 ? 'active' : ''}"><span class="step-num">3</span> Payment &amp; Review</span>
       </div>
-      ${sum.hasRestricted ? `<div class="notice warn" style="margin-bottom:20px;"><strong>Checkout blocked for ${esc(ctry.name)}:</strong> One or more items cannot ship to this destination due to import or air-freight rules. Please remove restricted items from your bag or choose another country.</div>` : ''}
+      ${sum.hasRestricted ? `<div class="notice warn" style="margin-bottom:20px;"><strong>Checkout blocked for ${esc(ctry.name)}:</strong> One or more items cannot ship to this destination due to import or air-freight rules. Please remove restricted items from your cart or choose another country.</div>` : ''}
       <div class="checkout-layout">
         <div class="panel-box">
           ${step === 1 ? `
             <h3 style="font-size:1.6rem;margin-bottom:18px;">Customer Details</h3>
+            ${authUser ? `<div class="notice" style="margin-bottom:14px;font-size:0.78rem;background:#ECF5F3;border-color:rgba(10,107,92,0.28);color:#064E43;">Signed in as <strong>${esc(formData.email)}</strong> — details pre-filled from your profile.</div>` : ''}
             <form id="coStep1" class="form-2">
               <div class="field"><label for="coName">Full Name *</label><input id="coName" class="input" required value="${esc(formData.name)}" /></div>
               <div class="field"><label for="coEmail">Email Address *</label><input id="coEmail" class="input" type="email" required value="${esc(formData.email)}" /></div>
@@ -104,7 +145,7 @@ window.DSViewHooks.checkout = function () {
                   ${Object.values(countries).map((c) => `<option value="${c.code}" ${formData.country === c.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
                 </select>
               </div>
-              <div class="field"><label for="coPhone">Phone (${esc(ctry.dialCode)}) *</label><input id="coPhone" class="input" type="tel" required placeholder="${esc(ctry.dialCode)} ..." value="${esc(formData.phone)}" /></div>
+              <div class="field"><label for="coPhone">Phone / WhatsApp (${esc(ctry.dialCode)}) *</label><input id="coPhone" class="input" type="tel" required placeholder="${esc(ctry.dialCode)} ..." value="${esc(formData.phone)}" /></div>
               <div class="field" style="grid-column:1/-1;"><label for="coAddress">Street Address *</label><input id="coAddress" class="input" required value="${esc(formData.address)}" /></div>
               <div class="field"><label for="coCity">City *</label><input id="coCity" class="input" required value="${esc(formData.city)}" /></div>
               <div class="field"><label for="coRegion">${esc(ctry.regionLabel)}</label><input id="coRegion" class="input" value="${esc(formData.region)}" /></div>
@@ -126,7 +167,7 @@ window.DSViewHooks.checkout = function () {
 
           ${step === 3 ? `
             <h3 style="font-size:1.6rem;margin-bottom:14px;">Payment Method</h3>
-            <p style="font-size:var(--text-xs);color:var(--color-muted);margin-bottom:14px;">Only configured payment methods eligible for ${esc(ctry.name)} are shown. Unconnected online gateways (Stripe, JazzCash, Easypaisa, PayFast) are hidden until merchant keys are provided.</p>
+            <p style="font-size:var(--text-xs);color:var(--color-muted);margin-bottom:14px;">Only configured payment methods eligible for ${esc(ctry.name)} are shown.</p>
             <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
               ${availableGateways.map((g) => `
                 <label class="quiz-opt" style="padding:14px;">
@@ -137,7 +178,7 @@ window.DSViewHooks.checkout = function () {
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
               <button type="button" class="btn btn-outline" id="coBack2">Back</button>
-              <button type="button" class="btn btn-primary" id="coPlaceBtn" ${sum.hasRestricted ? 'disabled' : ''}>Place Order · ${esc(Cur.formatAmount(sum.totalDisplay))}</button>
+              <button type="button" class="btn btn-primary" id="coPlaceBtn" ${sum.hasRestricted || placing ? 'disabled' : ''}>${placing ? 'Placing Order...' : `Place Order · ${esc(Cur.formatAmount(sum.totalDisplay))}`}</button>
             </div>` : ''}
         </div>
         ${summaryHTML}
@@ -146,8 +187,6 @@ window.DSViewHooks.checkout = function () {
     document.getElementById('coCountry')?.addEventListener('change', (e) => {
       formData.country = e.target.value;
       Store.setCountry(e.target.value);
-      const locBtn = document.getElementById('openLocaleBtn');
-      if (locBtn) locBtn.innerHTML = `${window.DSIcons.get('globe', 14)} ${Store.state.country} · ${Store.state.lang.toUpperCase()} · ${Store.state.currency}`;
       render();
     });
     document.getElementById('coStep1')?.addEventListener('submit', (e) => {
@@ -165,20 +204,73 @@ window.DSViewHooks.checkout = function () {
     document.getElementById('coNext3')?.addEventListener('click', () => { step = 3; render(); });
     document.getElementById('coBack2')?.addEventListener('click', () => { step = 2; render(); });
     document.querySelectorAll('input[name="coPay"]').forEach((r) => r.addEventListener('change', (e) => { formData.payment = e.target.value; }));
-    document.getElementById('coPlaceBtn')?.addEventListener('click', () => {
+    document.getElementById('coPlaceBtn')?.addEventListener('click', async () => {
+      if (placing) return;
+      placing = true;
+      render();
       const gw = window.DSConfig.paymentGateways.find((g) => g.id === formData.payment);
-      const ord = Store.placeOrder({
+      const orderNumber = B?.generateOrderNumber ? B.generateOrderNumber() : `MFC-${Math.floor(10000 + Math.random() * 90000)}`;
+      const cartItems = sum.items.map((i) => ({
+        name: i.customBox ? i.name : i.product.name,
+        qty: i.qty,
+        productId: i.productId || null,
+        variantId: i.variantId || null,
+        variantLabel: i.variant?.label || 'Standard',
+        unitDisplay: i.unitDisplay || 0,
+        lineDisplay: i.lineDisplay || 0
+      }));
+
+      let savedRemote = false;
+      let syncNote = '';
+      if (B?.createOrder) {
+        const res = await B.createOrder({
+          order: {
+            order_number: orderNumber,
+            customer_name: formData.name,
+            customer_email: formData.email,
+            customer_phone: formData.phone,
+            shipping_address: [formData.address, formData.region, formData.postal].filter(Boolean).join(', '),
+            city: formData.city,
+            country: formData.country,
+            payment_method: formData.payment,
+            subtotal: sum.subtotalDisplay,
+            shipping_fee: sum.shippingDisplay,
+            discount: sum.discountDisplay,
+            total_amount: sum.totalDisplay,
+            currency: Store.state.currency,
+            notes: Store.state.orderNote || ''
+          },
+          items: cartItems.map((ci) => ({
+            product_id: ci.productId,
+            title: ci.name,
+            variant_label: ci.variantLabel,
+            quantity: ci.qty,
+            unit_price: ci.unitDisplay,
+            line_total: ci.lineDisplay
+          }))
+        });
+        savedRemote = Boolean(res.ok);
+        syncNote = res.ok ? '' : (res.error || '');
+      }
+
+      const localOrd = Store.placeOrder({
+        ref: orderNumber,
         customer: formData,
-        items: sum.items.map((i) => ({ name: i.customBox ? i.name : i.product.name, qty: i.qty, productId: i.productId || null, variantId: i.variantId || null, lineDisplay: i.lineDisplay })),
+        items: cartItems,
         currency: Store.state.currency,
         totalPKR: Math.max(0, sum.subtotalPKR - sum.discountPKR + sum.shippingPKR + sum.taxPKR),
         totalFormatted: Cur.formatAmount(sum.totalDisplay),
-        paymentLabel: gw?.name || formData.payment
+        paymentLabel: gw?.name || formData.payment,
+        savedRemote,
+        syncNote
       });
-      window.__lastOrder = ord;
+      localOrd.ref = orderNumber;
+      window.__lastOrder = localOrd;
+      placing = false;
       step = 4;
-      toast(`Order ${ord.ref} placed`);
+      toast(`Order ${orderNumber} placed`);
       render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
   render();

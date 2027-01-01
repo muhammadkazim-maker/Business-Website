@@ -563,6 +563,18 @@ window.DSApp = (function () {
   document.addEventListener('DOMContentLoaded', () => {
     bindGlobal();
     renderRoute();
+
+    // Non-blocking Zero-Egress Supabase bootstrap (zero splash delay on paint)
+    window.MFCBackend?.onAuthChange?.(() => {
+      const first = Router.parse().segments[0] || '';
+      if (first === 'account' || first === 'checkout') renderRoute();
+    });
+    window.MFCBackend?.init?.().then((res) => {
+      if (res?.hasRemoteCatalog) {
+        const first = Router.parse().segments[0] || '';
+        if (first === '' || first === 'shop' || first === 'product') renderRoute();
+      }
+    }).catch(() => {});
   });
 
   return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, initScrollReveal };
