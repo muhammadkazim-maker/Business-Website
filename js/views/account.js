@@ -383,7 +383,7 @@ window.DSViewHooks.account = function (route) {
       }
       ordersHost.innerHTML = loadedOrders.map((o) => {
         const items = Array.isArray(o.order_items) ? o.order_items : [];
-        const addr = [o.shipping_address, o.city, o.country].filter(Boolean).join(', ');
+        const addr = [o.shipping_address, o.shipping_city].filter(Boolean).join(', ');
         return `
           <article class="panel-box mfc-order-card reveal reveal-visible">
             <div class="mfc-order-head">
@@ -394,12 +394,19 @@ window.DSViewHooks.account = function (route) {
               </div>
               <div class="mfc-order-head-right">
                 <span class="mfc-status-pill ${statusBadgeClass(o.status)}">${esc(String(o.status || 'pending').replace(/\b\w/g, (c) => c.toUpperCase()))}</span>
-                <strong class="tabular mfc-order-total">${esc(Cur.formatAmount(o.total_amount || 0, o.currency || 'PKR'))}</strong>
+                <strong class="tabular mfc-order-total">${esc(Cur.formatPKR(o.total_amount || 0))}</strong>
               </div>
             </div>
             ${items.length ? `
               <ul class="mfc-order-items">
-                ${items.map((it) => `<li><span>${esc(it.title)}${it.variant_label ? ` <small>(${esc(it.variant_label)})</small>` : ''} × ${Number(it.quantity || 1)}</span><strong class="tabular">${esc(Cur.formatAmount(it.line_total || ((it.unit_price || 0) * (it.quantity || 1)), o.currency || 'PKR'))}</strong></li>`).join('')}
+                ${items.map((it) => `
+                  <li>
+                    <span class="mfc-order-item-left">
+                      ${it.product_image ? `<img src="${esc(B.optimizeCloudinaryUrl(it.product_image, 120))}" alt="" class="mfc-order-item-thumb" loading="lazy" />` : ''}
+                      <span>${esc(it.product_title || 'Item')}${it.category ? ` <small>(${esc(it.category)})</small>` : ''} × ${Number(it.quantity || 1)}</span>
+                    </span>
+                    <strong class="tabular">${esc(Cur.formatPKR(it.line_total || ((it.unit_price || 0) * (it.quantity || 1))))}</strong>
+                  </li>`).join('')}
               </ul>` : ''}
             ${addr ? `<div class="mfc-order-addr"><strong>Ship to:</strong> ${esc(addr)}</div>` : ''}
           </article>`;

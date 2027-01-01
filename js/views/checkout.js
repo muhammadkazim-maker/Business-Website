@@ -214,10 +214,13 @@ window.DSViewHooks.checkout = function () {
         name: i.customBox ? i.name : i.product.name,
         qty: i.qty,
         productId: i.productId || null,
+        productImage: i.customBox ? (i.image || '') : (i.product?.image || ''),
+        category: i.customBox ? 'gift-box' : (i.product?.category || ''),
         variantId: i.variantId || null,
-        variantLabel: i.variant?.label || 'Standard',
         unitDisplay: i.unitDisplay || 0,
-        lineDisplay: i.lineDisplay || 0
+        lineDisplay: i.lineDisplay || 0,
+        unitPKR: i.customBox ? Number(i.pricePKR || 0) : Number(i.variant?.prices?.PKR || 0),
+        linePKR: Number(i.linePKR || 0)
       }));
 
       let savedRemote = false;
@@ -227,26 +230,24 @@ window.DSViewHooks.checkout = function () {
           order: {
             order_number: orderNumber,
             customer_name: formData.name,
-            customer_email: formData.email,
             customer_phone: formData.phone,
-            shipping_address: [formData.address, formData.region, formData.postal].filter(Boolean).join(', '),
-            city: formData.city,
-            country: formData.country,
+            customer_email: formData.email,
+            shipping_city: formData.city,
+            shipping_address: [formData.address, formData.region, formData.postal, formData.country].filter(Boolean).join(', '),
             payment_method: formData.payment,
-            subtotal: sum.subtotalDisplay,
-            shipping_fee: sum.shippingDisplay,
-            discount: sum.discountDisplay,
-            total_amount: sum.totalDisplay,
-            currency: Store.state.currency,
-            notes: Store.state.orderNote || ''
+            notes: Store.state.orderNote || '',
+            subtotal: sum.subtotalPKR,
+            shipping_fee: sum.shippingPKR,
+            total_amount: Math.max(0, sum.subtotalPKR - sum.discountPKR + sum.shippingPKR + sum.taxPKR)
           },
           items: cartItems.map((ci) => ({
             product_id: ci.productId,
-            title: ci.name,
-            variant_label: ci.variantLabel,
+            product_title: ci.name,
+            product_image: ci.productImage,
+            category: ci.category,
+            unit_price: ci.unitPKR,
             quantity: ci.qty,
-            unit_price: ci.unitDisplay,
-            line_total: ci.lineDisplay
+            line_total: ci.linePKR
           }))
         });
         savedRemote = Boolean(res.ok);

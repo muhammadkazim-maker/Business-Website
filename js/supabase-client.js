@@ -375,7 +375,7 @@ window.MFCBackend = (function () {
       const size = Math.max(1, Math.min(20, Number(limit) || 20));
       const { data, error } = await sb
         .from('orders')
-        .select('id, order_number, order_type, status, customer_name, customer_email, customer_phone, shipping_address, city, country, payment_method, subtotal, shipping_fee, discount, total_amount, currency, notes, created_at, order_items(id, product_id, title, variant_label, quantity, unit_price, line_total)')
+        .select('id, order_number, order_type, customer_name, customer_phone, customer_email, shipping_city, shipping_address, payment_method, notes, subtotal, shipping_fee, total_amount, status, created_at, updated_at, order_items(id, order_id, product_id, product_title, product_image, category, unit_price, quantity, line_total)')
         .eq('user_id', currentUser.id)
         .order('created_at', { ascending: false })
         .range(from, from + size - 1);
@@ -395,60 +395,73 @@ window.MFCBackend = (function () {
     return `MFC-${ymd}-${rand}`;
   }
 
+  function makeUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+      const r = (Math.random() * 16) | 0;
+      return (ch === 'x' ? r : ((r & 0x3) | 0x8)).toString(16);
+    });
+  }
+
   async function createOrder({ order, items }) {
     const sb = getClient();
+    const orderId = makeUuid();
     const orderNumber = order?.order_number || generateOrderNumber();
     if (!sb) return { ok: false, orderNumber, error: 'Backend client unavailable.' };
 
     const isApprovedReseller = currentProfile?.role === 'reseller' && currentProfile?.reseller_status === 'approved';
     const orderPayload = {
+      id: orderId,
       order_number: orderNumber,
       user_id: currentUser?.id || null,
       order_type: isApprovedReseller ? 'reseller' : 'retail',
-      status: 'pending',
       customer_name: String(order.customer_name || ''),
-      customer_email: String(order.customer_email || ''),
       customer_phone: String(order.customer_phone || ''),
+      customer_email: String(order.customer_email || ''),
+      shipping_city: String(order.shipping_city || ''),
       shipping_address: String(order.shipping_address || ''),
-      city: String(order.city || ''),
-      country: String(order.country || 'PK'),
       payment_method: String(order.payment_method || 'cod'),
+      notes: String(order.notes || ''),
       subtotal: Number(order.subtotal || 0),
       shipping_fee: Number(order.shipping_fee || 0),
-      discount: Number(order.discount || 0),
       total_amount: Number(order.total_amount || 0),
-      currency: String(order.currency || 'PKR'),
-      notes: String(order.notes || '')
+      status: 'pending'
     };
 
     try {
-      const { data: insertedOrder, error: orderErr } = await sb
+      // Zero-egress & guest-safe: omit .select() so anon INSERT never needs SELECT privilege
+      const { error: orderErr } = await sb
         .from('orders')
-        .insert(orderPayload)
-        .select('id, order_number, status, total_amount, created_at')
-        .single();
+        .insert(orderPayload);
 
-      if (orderErr || !insertedOrder) {
-        return { ok: false, orderNumber, error: orderErr?.message || 'Could not save order.' };
+      if (orderErr) {
+        return { ok: false, orderNumber, error: orderErr.message || 'Could not save order.' };
       }
 
       if (Array.isArray(items) && items.length > 0) {
         const itemRows = items.map((it) => ({
-          order_id: insertedOrder.id,
-          product_id: it.product_id || null,
-          title: String(it.title || 'Item'),
-          variant_label: String(it.variant_label || 'Standard'),
-          quantity: Math.max(1, Number(it.quantity || 1)),
+          order_id: orderId,
+          product_id: String(it.product_id || 'custom-item'),
+          product_title: String(it.product_title || 'Item'),
+          product_image: String(it.product_image || ''),
+          category: String(it.category || ''),
           unit_price: Number(it.unit_price || 0),
+          quantity: Math.max(1, Number(it.quantity || 1)),
           line_total: Number(it.line_total || 0)
         }));
         const { error: itemsErr } = await sb.from('order_items').insert(itemRows);
         if (itemsErr) {
-          console.warn('Order items insert warning:', itemsErr.message);
+          return { ok: false, orderNumber, error: `Order created, but items failed: ${itemsErr.message}` };
         }
       }
 
-      return { ok: true, order: insertedOrder, orderNumber: insertedOrder.order_number || orderNumber };
+      return {
+        ok: true,
+        order: { id: orderId, order_number: orderNumber, status: 'pending', total_amount: orderPayload.total_amount },
+        orderNumber
+      };
     } catch (err) {
       return { ok: false, orderNumber, error: err?.message || 'Network error while saving order.' };
     }
