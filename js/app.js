@@ -205,33 +205,35 @@ window.DSApp = (function () {
       return;
     }
 
-    // Ultra-snappy stagger (25ms steps, hard max 100ms per row)
-    const rowCounters = new WeakMap();
-    els.forEach((el) => {
+    const revealElement = (el, delayMs) => {
       if (el.classList.contains('reveal-visible')) return;
-      const parent = el.parentElement;
-      if (parent && (parent.classList.contains('product-grid') || parent.classList.contains('trust-grid') || parent.classList.contains('collections-grid') || parent.classList.contains('about-values-grid'))) {
-        const idx = rowCounters.get(parent) || 0;
-        rowCounters.set(parent, idx + 1);
-        el.style.transitionDelay = `${Math.min((idx % 5) * 25, 100)}ms`;
+      if (delayMs > 0) el.style.transitionDelay = `${delayMs}ms`;
+      el.classList.add('reveal-visible');
+      // Clear inline delay after entrance completes so no hover/transition ever lags
+      if (delayMs > 0) {
+        setTimeout(() => { el.style.transitionDelay = ''; }, delayMs + 460);
       }
-    });
+      revealObserver?.unobserve(el);
+    };
 
     revealObserver = new IntersectionObserver((entries) => {
+      let batchIdx = 0;
       entries.forEach((en) => {
-        if (en.isIntersecting) {
-          en.target.classList.add('reveal-visible');
-          revealObserver?.unobserve(en.target);
-        }
+        if (!en.isIntersecting) return;
+        const delayMs = Math.min(batchIdx * 30, 120);
+        batchIdx++;
+        revealElement(en.target, delayMs);
       });
-    }, { threshold: 0.01, rootMargin: '0px 0px 90px 0px' });
+    }, { threshold: 0.02, rootMargin: '0px 0px 40px 0px' });
 
     const vh = window.innerHeight || 900;
+    let initIdx = 0;
     els.forEach((e) => {
       if (e.classList.contains('reveal-visible')) return;
       const rect = e.getBoundingClientRect();
-      if (rect.top < vh * 1.1) {
-        e.classList.add('reveal-visible');
+      if (rect.top < vh * 1.04) {
+        revealElement(e, rect.top >= 0 ? Math.min(initIdx * 25, 100) : 0);
+        if (rect.top >= 0) initIdx++;
       } else {
         revealObserver.observe(e);
       }
@@ -242,13 +244,12 @@ window.DSApp = (function () {
       els.forEach((e) => {
         if (!e.classList.contains('reveal-visible')) {
           const rect = e.getBoundingClientRect();
-          if (rect.top < (window.innerHeight || 900) * 1.25) {
-            e.classList.add('reveal-visible');
-            revealObserver?.unobserve(e);
+          if (rect.top < (window.innerHeight || 900) * 1.2) {
+            revealElement(e, 0);
           }
         }
       });
-    }, 360);
+    }, 420);
   }
 
   function spawnRipple(e) {

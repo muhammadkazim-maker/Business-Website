@@ -51,29 +51,31 @@ window.DSUI = (function () {
     const pdpHref = `#/product/${esc(p.slug || p.id)}`;
 
     return `
-      <article class="prod-card${compact ? ' is-compact' : ''} reveal" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
-        <div class="prod-media" data-nav="${pdpHref}" role="link" tabindex="0" aria-label="${esc(p.name)}">
-          ${mediaHTML}
-          <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
-            ${I().get(wished ? 'heart-filled' : 'heart', 12)}
-          </button>
-        </div>
-        <div class="prod-info">
-          <a href="${pdpHref}" class="prod-name-link">
-            <h3 class="prod-name" title="${esc(p.name)}">${esc(p.name)}</h3>
-          </a>
-          <div class="prod-price-block" data-nav="${pdpHref}">
-            <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
-            <div class="prod-compare-row">
-              ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
+      <div class="prod-reveal-wrap reveal">
+        <article class="prod-card${compact ? ' is-compact' : ''}" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
+          <div class="prod-media" data-nav="${pdpHref}" role="link" tabindex="0" aria-label="${esc(p.name)}">
+            ${mediaHTML}
+            <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
+              ${I().get(wished ? 'heart-filled' : 'heart', 12)}
+            </button>
+          </div>
+          <div class="prod-info">
+            <a href="${pdpHref}" class="prod-name-link">
+              <h3 class="prod-name" title="${esc(p.name)}">${esc(p.name)}</h3>
+            </a>
+            <div class="prod-price-block" data-nav="${pdpHref}">
+              <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
+              <div class="prod-compare-row">
+                ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
+              </div>
+            </div>
+            <div class="prod-actions">
+              <button type="button" class="prod-btn prod-btn-cart" data-card-add="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Cart'}</button>
+              <button type="button" class="prod-btn prod-btn-buy" data-buy-now="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Buy Now'}</button>
             </div>
           </div>
-          <div class="prod-actions">
-            <button type="button" class="prod-btn prod-btn-cart" data-card-add="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Cart'}</button>
-            <button type="button" class="prod-btn prod-btn-buy" data-buy-now="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Buy Now'}</button>
-          </div>
-        </div>
-      </article>`;
+        </article>
+      </div>`;
   }
 
   function renderHeader(route) {
