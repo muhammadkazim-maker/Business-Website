@@ -88,8 +88,8 @@ window.DSViews.home = function () {
           <h1 class="hero-title">${esc(heroTitle)}</h1>
           <p class="hero-subtitle">${esc(heroSub)}</p>
           <div class="hero-actions">
-            <a href="#/shop" class="btn btn-gold">${esc(T('hero.ctaPrimary'))} ${I.get('arrow-right', 15)}</a>
-            <a href="#/about" class="btn btn-outline-light">${esc(T('hero.ctaSecondary'))}</a>
+            <button type="button" class="btn btn-gold" id="heroExploreBtn" data-scroll-to="explore-collections">${esc(T('hero.ctaPrimary', 'Explore Collection'))} ${I.get('arrow-right', 15)}</button>
+            <a href="#/about" class="btn btn-outline-light">${esc(T('hero.ctaSecondary', 'About Us'))}</a>
           </div>
         </div>
       </div>
@@ -103,7 +103,7 @@ window.DSViews.home = function () {
     <section class="trust-strip" aria-label="Store commitments">
       <div class="container trust-grid">
         ${trustList.map((it) => `
-          <div class="trust-item">
+          <div class="trust-item reveal">
             <span class="trust-icon">${I.get(it.icon, 20)}</span>
             <div><strong>${esc(it.title)}</strong><span>${esc(it.text)}</span></div>
           </div>`).join('')}
@@ -111,7 +111,7 @@ window.DSViews.home = function () {
     </section>
 
     <!-- Explore Our Collections (3×3 Blurred-Photo Category Grid) -->
-    <section class="collections-showcase" aria-labelledby="exploreCollectionsTitle">
+    <section class="collections-showcase" id="explore-collections" aria-labelledby="exploreCollectionsTitle">
       <div class="container">
         <div class="collections-head reveal">
           <span class="collections-eyebrow">Shop by Department</span>
@@ -159,7 +159,12 @@ window.DSViews.home = function () {
 };
 
 window.DSViewHooks.home = function () {
-  // Hero 6-slide auto-carousel (3s interval, leak-free & tab-visibility safe)
+  document.getElementById('heroExploreBtn')?.addEventListener('click', () => {
+    const target = document.getElementById('explore-collections');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Hero 5-slide auto-carousel (3s interval, leak-free & tab-visibility safe)
   window.DSApp?.stopHeroSlider?.();
   const slider = document.getElementById('heroSlider');
   if (slider) {

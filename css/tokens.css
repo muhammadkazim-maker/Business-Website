@@ -93,7 +93,7 @@
   /* Layout */
   --container-max: 1320px;
   --announcement-h: 0px;
-  --header-offset: 78px;
+  --header-offset: 124px;
   --bottom-bar-h: 64px;
 
   /* Motion (GPU-composited only) */

@@ -51,7 +51,7 @@ window.DSUI = (function () {
     const pdpHref = `#/product/${esc(p.slug || p.id)}`;
 
     return `
-      <article class="prod-card${compact ? ' is-compact' : ''} reveal in" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
+      <article class="prod-card${compact ? ' is-compact' : ''} reveal" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
         <div class="prod-media" data-nav="${pdpHref}" role="link" tabindex="0" aria-label="${esc(p.name)}">
           ${mediaHTML}
           <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
@@ -102,7 +102,6 @@ window.DSUI = (function () {
             </div>
 
             <div class="header-utils">
-              <button type="button" class="icon-action" id="openSearchBtn" aria-label="${esc(T('bottom.search'))}">${I().get('search', 18)}</button>
               <a href="#/account?tab=wishlist" class="icon-action desktop-only" aria-label="${esc(T('nav.wishlist'))}">
                 ${I().get('heart', 18)}
                 ${s.wishlist.length ? `<span class="icon-badge">${s.wishlist.length}</span>` : ''}
@@ -114,6 +113,23 @@ window.DSUI = (function () {
                 <span class="icon-badge header-cart-badge" id="hdrCartBadge">${summary.count}</span>
               </button>
               <button type="button" class="icon-action mobile-only" id="openMobileMenuBtn" aria-label="Menu">${I().get('menu', 20)}</button>
+            </div>
+          </div>
+
+          <div class="mfc-search-row">
+            <div class="mfc-search-pill" id="mfcSearchPill" role="search">
+              <span class="mfc-search-icon" aria-hidden="true">${I().get('search', 16)}</span>
+              <input
+                type="search"
+                id="mfcSearchInput"
+                class="mfc-search-input"
+                placeholder="Search Hijabs, Books, Perfumes, Cosmetics, Food, Dresses, Tabarrukat, Bags, Banners..."
+                autocomplete="off"
+                aria-label="Search Mahdi Flourish Collection"
+              />
+              <button type="button" class="mfc-search-clear" id="mfcSearchClear" aria-label="Close search" hidden>
+                ${I().get('x', 15)}
+              </button>
             </div>
           </div>
         </div>

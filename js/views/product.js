@@ -135,11 +135,11 @@ window.DSViews.product = function (route) {
       </div>
 
       <section class="section" style="padding-top:24px;">
-        <div class="section-head"><span class="eyebrow">Curated Pairing</span><h2 class="section-title">${esc(T('product.related'))}</h2></div>
+        <div class="section-head reveal"><span class="eyebrow">Curated Pairing</span><h2 class="section-title">${esc(T('product.related'))}</h2></div>
         <div class="product-grid">${fallbackRelated.map(renderProductCard).join('')}</div>
       </section>
 
-      ${recent.length ? `<section class="section" style="padding-top:0;"><div class="section-head"><span class="eyebrow">History</span><h2 class="section-title">${esc(T('product.recentlyViewed'))}</h2></div><div class="product-grid">${recent.map(renderProductCard).join('')}</div></section>` : ''}
+      ${recent.length ? `<section class="section" style="padding-top:0;"><div class="section-head reveal"><span class="eyebrow">History</span><h2 class="section-title">${esc(T('product.recentlyViewed'))}</h2></div><div class="product-grid">${recent.map(renderProductCard).join('')}</div></section>` : ''}
     </div>
 
     <div class="sticky-buy-bar">

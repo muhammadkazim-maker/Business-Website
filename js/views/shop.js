@@ -116,7 +116,7 @@ window.DSViews.shop = function (route) {
           </aside>
 
           <div class="shop-main-col">
-            <div class="shop-toolbar">
+            <div class="shop-toolbar reveal">
               <div class="shop-toolbar-left">
                 <button type="button" class="cat-mobile-filter-btn mobile-only" id="openFilterMobile">${I.get('sliders', 15)} ${esc(T('shop.filters', 'Filters'))}</button>
                 <span id="shopResultCount" class="shop-result-count"></span>
@@ -229,8 +229,9 @@ window.DSViewHooks.shop = function (route) {
               <p>${esc(T('shop.noResultsDesc', 'Try clearing one or more filters to explore more from this collection.'))}</p>
               <button type="button" class="cat-reset-btn" id="emptyResetBtn">Reset Filters</button>
             </div>`;
-        document.getElementById('emptyResetBtn')?.addEventListener('click', resetAllFilters);
+        grid.querySelector('#emptyResetBtn')?.addEventListener('click', resetAllFilters);
       }
+      window.DSApp?.initScrollReveal?.();
     } catch (err) {
       console.error('Shop filter error recovered:', err);
     }

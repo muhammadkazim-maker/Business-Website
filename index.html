@@ -40,6 +40,22 @@
 </head>
 <body>
   <div id="headerHost"></div>
+  <section class="mfc-search-panel" id="mfcSearchPanel" aria-label="Search results" hidden>
+    <div class="container">
+      <div class="mfc-search-panel-head">
+        <div>
+          <span class="mfc-search-eyebrow" id="mfcSearchEyebrow">Quick Discovery</span>
+          <h2 class="mfc-search-panel-title" id="mfcSearchTitle">Popular Picks &amp; Departments</h2>
+        </div>
+        <button type="button" class="mfc-search-back-btn" id="mfcSearchBackBtn" aria-label="Close search and return to page">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <span>Close Search</span>
+        </button>
+      </div>
+      <div class="mfc-search-cats" id="mfcSearchCats"></div>
+      <div class="mfc-search-results-grid product-grid" id="mfcSearchResults"></div>
+    </div>
+  </section>
   <main id="appMain"></main>
   <div id="footerHost"></div>
 

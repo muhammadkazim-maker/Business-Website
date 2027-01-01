@@ -13,6 +13,9 @@ window.DSApp = (function () {
   let scrollTicking = false;
   let revealObserver = null;
   let revealFallbackTimer = null;
+  let searchModeOpen = false;
+  let searchSelectedCat = 'all';
+  let savedScrollBeforeSearch = 0;
 
   function stopHeroSlider() {
     if (window.__mfcHeroSliderTimer) {
@@ -52,45 +55,105 @@ window.DSApp = (function () {
   }
 
   function openSearch() {
-    closeOverlays();
-    document.getElementById('searchOverlay')?.classList.add('open');
-    document.body.classList.add('no-scroll');
-    setTimeout(() => document.getElementById('globalSearchInput')?.focus(), 60);
-    renderSearchResults('');
+    openSearchMode();
+    setTimeout(() => document.getElementById('mfcSearchInput')?.focus(), 40);
+  }
+
+  function openSearchMode() {
+    const panel = document.getElementById('mfcSearchPanel');
+    const clearBtn = document.getElementById('mfcSearchClear');
+    const pill = document.getElementById('mfcSearchPill');
+    if (!panel) return;
+    if (!searchModeOpen) {
+      savedScrollBeforeSearch = window.scrollY || 0;
+      searchModeOpen = true;
+      searchSelectedCat = 'all';
+      document.body.classList.add('search-mode-open');
+      panel.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (clearBtn) clearBtn.hidden = false;
+    pill?.classList.add('is-active');
+    renderSearchResults(document.getElementById('mfcSearchInput')?.value || '');
+  }
+
+  function closeSearchMode(restoreScroll = true) {
+    if (!searchModeOpen) return;
+    searchModeOpen = false;
+    searchSelectedCat = 'all';
+    clearTimeout(searchTimer);
+    document.body.classList.remove('search-mode-open');
+    const panel = document.getElementById('mfcSearchPanel');
+    const input = document.getElementById('mfcSearchInput');
+    const clearBtn = document.getElementById('mfcSearchClear');
+    const pill = document.getElementById('mfcSearchPill');
+    if (panel) panel.hidden = true;
+    if (input) { input.value = ''; input.blur(); }
+    if (clearBtn) clearBtn.hidden = true;
+    pill?.classList.remove('is-active');
+    if (restoreScroll) {
+      window.requestAnimationFrame(() => window.scrollTo({ top: savedScrollBeforeSearch, behavior: 'instant' }));
+    }
+    syncHeaderScroll();
   }
 
   function renderSearchResults(q) {
-    const out = document.getElementById('globalSearchResults');
+    const out = document.getElementById('mfcSearchResults');
+    const catsEl = document.getElementById('mfcSearchCats');
+    const titleEl = document.getElementById('mfcSearchTitle');
+    const eyebrowEl = document.getElementById('mfcSearchEyebrow');
     if (!out) return;
+
+    const cats = window.DSConfig?.categories || [];
+    if (catsEl) {
+      catsEl.innerHTML = [
+        `<button type="button" class="mfc-search-cat-pill${searchSelectedCat === 'all' ? ' active' : ''}" data-search-cat="all">All Departments</button>`,
+        ...cats.map((c) => `<button type="button" class="mfc-search-cat-pill${searchSelectedCat === c.id ? ' active' : ''}" data-search-cat="${UI.esc(c.id)}">${UI.esc(c.name)}</button>`)
+      ].join('');
+    }
+
     const term = String(q || '').trim().toLowerCase();
-    const list = Store.getProducts().filter((p) => {
-      if (!p || !Array.isArray(p.variants) || !p.variants.length) return false;
-      if (!term) return p.isFeatured;
-      return (
+    const allValid = Store.getProducts().filter((p) => p && Array.isArray(p.variants) && p.variants.length);
+    let list = allValid.filter((p) => searchSelectedCat === 'all' || p.category === searchSelectedCat);
+
+    if (term) {
+      list = list.filter((p) =>
         (p.name || '').toLowerCase().includes(term) ||
         (p.brand || '').toLowerCase().includes(term) ||
         (p.category || '').toLowerCase().includes(term) ||
+        (UI.getCat(p.category).name || '').toLowerCase().includes(term) ||
         (p.subtitle || '').toLowerCase().includes(term) ||
-        (p.perfumeMeta?.family || '').toLowerCase().includes(term)
+        (p.perfumeMeta?.family || '').toLowerCase().includes(term) ||
+        (p.foodMeta?.origin || '').toLowerCase().includes(term)
       );
-    }).slice(0, 16);
+      if (eyebrowEl) eyebrowEl.textContent = 'Live Search Results';
+      if (titleEl) titleEl.textContent = list.length ? `${list.length} match${list.length === 1 ? '' : 'es'} for “${q.trim()}”` : `No matches for “${q.trim()}”`;
+    } else if (searchSelectedCat !== 'all') {
+      const catName = UI.getCat(searchSelectedCat).name;
+      if (eyebrowEl) eyebrowEl.textContent = 'Department Filter';
+      if (titleEl) titleEl.textContent = `${catName} (${list.length} items)`;
+    } else {
+      const featured = list.filter((p) => p.isFeatured);
+      list = (featured.length >= 6 ? featured : list).slice(0, 12);
+      if (eyebrowEl) eyebrowEl.textContent = 'Quick Discovery';
+      if (titleEl) titleEl.textContent = 'Popular Picks & Departments';
+    }
 
     out.innerHTML = list.length
-      ? list.map((p) => {
-          const cat = UI.getCat(p.category);
-          return `
-            <a href="#/product/${UI.esc(p.slug || p.id)}" class="search-item" data-close-overlay>
-              <div style="width:52px;height:66px;flex-shrink:0;overflow:hidden;border-radius:8px;background:var(--color-ivory-deep);">
-                ${p.image ? `<img src="${UI.esc(p.image)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" />` : `<div class="mfc-placeholder" style="padding:4px;--ph-bg:${UI.esc(p.placeholderTint || cat.tint)}"><span class="ph-icon">${I.get(p.placeholderIcon || cat.icon, 20)}</span></div>`}
-              </div>
-              <div style="min-width:0;">
-                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-muted);">${UI.esc(cat.name)}</div>
-                <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:600;color:var(--color-charcoal);line-height:1.2;">${UI.esc(p.name)}</div>
-                <div style="font-size:0.78rem;font-weight:700;color:var(--color-emerald);" class="tabular">${UI.esc(window.DSI18n.formatVariantPrice(p.variants[0]))}</div>
-              </div>
-            </a>`;
-        }).join('')
-      : `<div style="grid-column:1/-1;text-align:center;color:var(--color-muted);padding:32px;">No matches found for “${UI.esc(q)}”.</div>`;
+      ? list.map((p) => UI.renderProductCard(p, true)).join('')
+      : `<div class="mfc-search-empty">
+          <div class="mfc-search-empty-icon">${I.get('search', 26)}</div>
+          <h3>No matching items found</h3>
+          <p>Try searching a broader term like “Hijab”, “Oud”, “Honey”, “Abaya”, or pick a department above.</p>
+          <button type="button" class="btn btn-outline btn-sm" id="mfcSearchResetBtn">Clear Filters</button>
+        </div>`;
+    out.querySelectorAll('.reveal').forEach((el) => el.classList.add('reveal-visible'));
+    document.getElementById('mfcSearchResetBtn')?.addEventListener('click', () => {
+      searchSelectedCat = 'all';
+      const inp = document.getElementById('mfcSearchInput');
+      if (inp) { inp.value = ''; inp.focus(); }
+      renderSearchResults('');
+    });
   }
 
   function updateHeaderBadges() {
@@ -106,52 +169,63 @@ window.DSApp = (function () {
     if (b2) b2.textContent = sum.count;
   }
 
-  function observeReveals() {
+  function initScrollReveal() {
     if (revealObserver) { revealObserver.disconnect(); revealObserver = null; }
     clearTimeout(revealFallbackTimer);
 
     const els = [...document.querySelectorAll('.reveal')];
     if (!els.length) return;
 
-    // Gentle 30ms stagger capped at 180ms for visible card grids
-    const bandCounters = new WeakMap();
-    els.forEach((el) => {
-      const parent = el.parentElement;
-      if (parent && parent.classList.contains('product-grid')) {
-        const idx = bandCounters.get(parent) || 0;
-        bandCounters.set(parent, idx + 1);
-        el.style.transitionDelay = `${Math.min(idx * 30, 180)}ms`;
-      }
-    });
-
-    if (!('IntersectionObserver' in window)) {
-      els.forEach((e) => e.classList.add('in'));
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      els.forEach((e) => e.classList.add('reveal-visible'));
       return;
     }
+
+    // Gentle staggered glide (0ms, 50ms, 100ms... capped at 280ms per grid row)
+    const rowCounters = new WeakMap();
+    els.forEach((el) => {
+      if (el.classList.contains('reveal-visible')) return;
+      const parent = el.parentElement;
+      if (parent && (parent.classList.contains('product-grid') || parent.classList.contains('trust-grid') || parent.classList.contains('collections-grid') || parent.classList.contains('about-values-grid'))) {
+        const idx = rowCounters.get(parent) || 0;
+        rowCounters.set(parent, idx + 1);
+        el.style.transitionDelay = `${Math.min((idx % 6) * 50, 280)}ms`;
+      }
+    });
 
     revealObserver = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
         if (en.isIntersecting) {
-          en.target.classList.add('in');
+          en.target.classList.add('reveal-visible');
           revealObserver?.unobserve(en.target);
         }
       });
-    }, { threshold: 0.04, rootMargin: '40px 0px' });
+    }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
 
     const vh = window.innerHeight || 900;
     els.forEach((e) => {
-      if (e.getBoundingClientRect().top < vh * 1.15) e.classList.add('in');
-      else revealObserver.observe(e);
+      if (e.classList.contains('reveal-visible')) return;
+      const rect = e.getBoundingClientRect();
+      if (rect.top < vh * 1.05) {
+        e.classList.add('reveal-visible');
+      } else {
+        revealObserver.observe(e);
+      }
     });
 
-    // Ironclad safety net: never leave any element stuck invisible
+    // Anti-stuck failsafe: guarantee no visible element ever stays invisible
     revealFallbackTimer = setTimeout(() => {
       els.forEach((e) => {
-        if (!e.classList.contains('in') && e.getBoundingClientRect().top < (window.innerHeight || 900) * 1.35) {
-          e.classList.add('in');
+        if (!e.classList.contains('reveal-visible')) {
+          const rect = e.getBoundingClientRect();
+          if (rect.top < (window.innerHeight || 900) * 1.25) {
+            e.classList.add('reveal-visible');
+            revealObserver?.unobserve(e);
+          }
         }
       });
-    }, 600);
+    }, 650);
   }
 
   function spawnRipple(e) {
@@ -244,6 +318,7 @@ window.DSApp = (function () {
   function renderRoute() {
     try {
       stopHeroSlider();
+      closeSearchMode(false);
       window.DSI18n.applyDocumentDirection();
       const route = Router.parse();
       const first = route.segments[0] || '';
@@ -295,7 +370,7 @@ window.DSApp = (function () {
         void mainEl.offsetWidth;
         mainEl.classList.add('route-enter');
       }
-      observeReveals();
+      initScrollReveal();
     } catch (err) {
       console.error('Route render recovered:', err);
       const main = document.getElementById('appMain');
@@ -318,10 +393,27 @@ window.DSApp = (function () {
       }, 120);
     }, { passive: true });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeOverlays(); return; }
+      if (e.key === 'Escape') {
+        if (searchModeOpen) { closeSearchMode(true); return; }
+        closeOverlays();
+        return;
+      }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-nav][role="link"]')) {
         e.preventDefault();
+        closeSearchMode(false);
         Router.go(e.target.dataset.nav);
+      }
+    });
+    document.addEventListener('focusin', (e) => {
+      if (e.target && e.target.id === 'mfcSearchInput') openSearchMode();
+    });
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'mfcSearchInput') {
+        if (!searchModeOpen) openSearchMode();
+        const clearBtn = document.getElementById('mfcSearchClear');
+        if (clearBtn) clearBtn.hidden = false;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => renderSearchResults(e.target.value), 150);
       }
     });
     document.addEventListener('pointerdown', spawnRipple, { passive: true });
@@ -334,9 +426,17 @@ window.DSApp = (function () {
     }, true);
 
     document.addEventListener('click', (e) => {
+      if (e.target.closest('#mfcSearchClear, #mfcSearchBackBtn')) { closeSearchMode(true); return; }
+      const searchCatBtn = e.target.closest('[data-search-cat]');
+      if (searchCatBtn) {
+        searchSelectedCat = searchCatBtn.dataset.searchCat || 'all';
+        renderSearchResults(document.getElementById('mfcSearchInput')?.value || '');
+        return;
+      }
       if (e.target.closest('#openCartBtn, #botCartBtn')) { openCart(); return; }
-      if (e.target.closest('#openSearchBtn, #botSearchBtn')) { openSearch(); return; }
+      if (e.target.closest('#botSearchBtn')) { openSearch(); return; }
       if (e.target.closest('#openMobileMenuBtn')) {
+        closeSearchMode(false);
         renderMobileMenu();
         document.getElementById('mobileMenu')?.classList.add('open');
         document.body.classList.add('no-scroll');
@@ -389,7 +489,7 @@ window.DSApp = (function () {
         return;
       }
       const navTarget = e.target.closest('[data-nav]');
-      if (navTarget) { Router.go(navTarget.dataset.nav); }
+      if (navTarget) { closeSearchMode(false); Router.go(navTarget.dataset.nav); }
     });
 
     document.getElementById('dsBackdrop')?.addEventListener('click', closeOverlays);
@@ -415,5 +515,5 @@ window.DSApp = (function () {
     renderRoute();
   });
 
-  return { renderRoute, openCart, openSearch, closeOverlays, stopHeroSlider };
+  return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, initScrollReveal };
 })();

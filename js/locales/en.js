@@ -30,7 +30,7 @@ window.DSLocales.en = {
     title: 'Timeless modesty, literature & refined living.',
     subtitle: 'Discover curated Hijabs, Islamic Books, Cosmetics, Perfumes, Food Items, Dresses, Tabarrukat, Bags, and Banners — brought together with sincerity and care by Mahdi Flourish Collection.',
     ctaPrimary: 'Explore Collection',
-    ctaSecondary: 'Our Story'
+    ctaSecondary: 'About Us'
   },
   trust: [
     { icon: 'shield', title: 'Trusted Quality', text: 'Every item carefully inspected before dispatch' },

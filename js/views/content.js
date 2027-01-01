@@ -6,16 +6,86 @@ window.DSViews = window.DSViews || {};
 window.DSViewHooks = window.DSViewHooks || {};
 
 window.DSViews.about = function () {
+  const { esc } = window.DSUI;
+  const I = window.DSIcons;
   const b = window.DSStore.getBrand();
+  const cats = window.DSConfig?.categories || [];
+  const values = [
+    { icon: 'crescent', title: 'Faith', text: 'Every collection honors Islamic heritage, modest living, and sincere everyday intention — curated with care for individuals and families.' },
+    { icon: 'sparkles', title: 'Elegance', text: 'Timeless silhouettes, refined fragrance profiles, and thoughtful gift presentation designed to feel graceful without excess.' },
+    { icon: 'shield', title: 'Quality', text: 'Every item is inspected before dispatch with transparent multi-currency pricing, honest descriptions, and dependable support.' }
+  ];
   return `
-    <div class="page-banner"><div class="container"><span class="eyebrow" style="color:var(--color-gold-light);">Our Story</span><h1>${window.DSUI.esc(b.name)}</h1><p>${window.DSUI.esc(b.tagline)}</p></div></div>
-    <div class="container section"><div class="prose">
-      <h2>Faith, Elegance &amp; Everyday Quality</h2>
-      <p>Mahdi Flourish Collection (MFC) brings together nine thoughtfully curated departments — Hijab, Books, Cosmetics, Perfumes, Food Items, Dresses, Tabarrukat, Bags, and Banners — under one trustworthy, easy-to-navigate storefront.</p>
-      <h2>Honesty &amp; Transparency</h2>
-      <p>Every item lists sincere descriptions, clear multi-currency pricing, and honest placeholders wherever real product photography is still being added. Verified customer reviews appear only after real post-purchase feedback is collected.</p>
-      <div><a href="#/shop" class="btn btn-primary">Explore All Departments</a></div>
-    </div></div>`;
+    <div class="page-banner about-banner">
+      <div class="container">
+        <span class="eyebrow" style="color:var(--color-gold-light);">About Us</span>
+        <h1>${esc(b.name)}</h1>
+        <p>${esc(b.tagline)} — A curated destination for modest essentials, literature, fine fragrances, gourmet provisions, and keepsakes.</p>
+        <div class="about-hero-ctas">
+          <a href="#/" class="btn btn-outline-light">${I.get('home', 15)} Back to Home</a>
+          <a href="#/shop" class="btn btn-gold">Explore Collections ${I.get('arrow-right', 15)}</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container section about-page">
+      <div class="about-card about-intro reveal">
+        <span class="eyebrow">Who We Are</span>
+        <h2>About ${esc(b.name)}</h2>
+        <p><strong>${esc(b.name)} (${esc(b.shortName)})</strong> was created to bring nine thoughtfully selected departments together under one trustworthy, easy-to-navigate storefront. Whether you are shopping for everyday modesty, enriching Islamic literature, thoughtful gifts, or pantry staples, our focus is sincerity, clarity, and warm personal service.</p>
+        <p class="about-note"><em>Owner placeholder:</em> Customize this introduction with your founding story, family heritage, sourcing details, and studio milestones anytime in <code>js/views/content.js</code>.</p>
+      </div>
+
+      <div class="about-section-block">
+        <div class="section-head center reveal">
+          <span class="eyebrow">Our Mission &amp; Values</span>
+          <h2 class="section-title">${esc(b.tagline)}</h2>
+          <p class="section-desc">Three guiding principles shape every product we select, photograph, package, and deliver.</p>
+        </div>
+        <div class="about-values-grid">
+          ${values.map((v) => `
+            <div class="about-value-card reveal">
+              <span class="about-value-icon">${I.get(v.icon, 22)}</span>
+              <h3>${esc(v.title)}</h3>
+              <p>${esc(v.text)}</p>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="about-card reveal">
+        <div class="about-card-head">
+          <span class="eyebrow">Nine Curated Departments</span>
+          <h2>Curated Categories Promise</h2>
+          <p>Every department is organized for effortless browsing on mobile and desktop — explore our full range below.</p>
+        </div>
+        <div class="about-cats-grid">
+          ${cats.map((c) => `
+            <a href="#/shop/${esc(c.id)}" class="about-cat-chip">
+              <span class="about-cat-icon">${I.get(c.icon || 'sparkles', 16)}</span>
+              <span>${esc(c.name)}</span>
+              ${I.get('arrow-right', 13)}
+            </a>`).join('')}
+        </div>
+      </div>
+
+      <div class="about-card about-contact-card reveal">
+        <div>
+          <span class="eyebrow">Get in Touch</span>
+          <h2>We’re Here to Help</h2>
+          <p>Reach out for sizing guidance, bulk gifting, custom banners, or nationwide and international shipping assistance.</p>
+          <div class="about-contact-meta">
+            <span><strong>WhatsApp:</strong> ${esc(b.phoneDisplay)}</span>
+            <span><strong>Email:</strong> ${esc(b.email)}</span>
+            <span><strong>Hours:</strong> ${esc(b.hours)}</span>
+          </div>
+        </div>
+        <div class="about-contact-actions">
+          <a class="btn btn-whatsapp" href="https://wa.me/${esc(b.whatsappNumber)}" target="_blank" rel="noopener noreferrer">${I.get('message', 16)} Chat on WhatsApp</a>
+          <a class="btn btn-primary" href="#/contact">Contact Form ${I.get('arrow-right', 15)}</a>
+          <a class="btn btn-outline" href="#/">Back to Home</a>
+        </div>
+      </div>
+    </div>`;
 };
 
 window.DSViews.contact = function () {
