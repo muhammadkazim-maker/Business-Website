@@ -96,11 +96,20 @@
   --header-offset: 124px;
   --bottom-bar-h: 64px;
 
-  /* Motion (GPU-composited only) */
+  /* Motion System Tokens (GPU-composited only: transform & opacity) */
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --dur-fast: 150ms;
-  --dur-base: 240ms;
-  --dur-slow: 380ms;
+  --dur-base: 220ms;
+  --dur-slow: 340ms;
+  --dur-reveal-opacity: 280ms;
+  --dur-reveal-transform: 340ms;
+  --dur-route: 220ms;
+  --reveal-offset: 18px;
+  --reveal-stagger: 30ms;
+  --card-hover-lift: -4px;
+  --card-img-zoom: 1.045;
 
   /* Layering */
   --z-header: 40;

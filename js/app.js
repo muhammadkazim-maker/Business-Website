@@ -277,7 +277,33 @@ window.DSApp = (function () {
     if (scrollTicking) return;
     scrollTicking = true;
     window.requestAnimationFrame(() => {
-      document.getElementById('siteHeader')?.classList.toggle('scrolled', window.scrollY > 18);
+      const y = window.scrollY || 0;
+      document.getElementById('siteHeader')?.classList.toggle('scrolled', y > 18);
+
+      // Discreet top reading progress indicator (GPU scaleX only)
+      const prog = document.getElementById('mfcScrollProgress');
+      if (prog) {
+        if (searchModeOpen) {
+          prog.classList.remove('active');
+        } else {
+          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const ratio = maxScroll > 40 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+          prog.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          prog.classList.toggle('active', y > 24 && maxScroll > 40);
+        }
+      }
+
+      // Restrained desktop-only hero background parallax (<= 28px GPU shift)
+      const slider = document.getElementById('heroSlider');
+      if (slider) {
+        const allowParallax = window.innerWidth >= 960 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (allowParallax && y < 900) {
+          slider.style.transform = `translate3d(0, ${(y * 0.08).toFixed(1)}px, 0)`;
+        } else if (slider.style.transform) {
+          slider.style.transform = '';
+        }
+      }
+
       scrollTicking = false;
     });
   }

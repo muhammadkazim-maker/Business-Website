@@ -142,7 +142,7 @@ window.DSUI = (function () {
     return `
       <footer class="site-footer">
         <div class="container">
-          <div class="footer-grid">
+          <div class="footer-grid reveal">
             <div>
               <a href="#/" class="footer-logo-wrap" aria-label="${esc(brand.name)}">
                 <img src="${esc(brand.logo)}" alt="${esc(brand.name)}" loading="lazy" decoding="async" />
