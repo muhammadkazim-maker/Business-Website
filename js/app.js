@@ -341,26 +341,33 @@ window.DSApp = (function () {
     const T = (k, fb) => window.DSI18n.t(k, fb);
     const el = document.getElementById('mobileMenu');
     if (!el) return;
+    const r = Router.parse();
+    const s0 = r.segments?.[0] || '';
+    const s1 = r.segments?.[1] || '';
     const navItems = window.MFCBackend?.getOrderedNavItems?.() || window.DSConfig.navItems || [];
+    const moreItems = [
+      { href: '#/scent-finder', label: T('nav.scentFinder', 'Scent Finder'), act: s0 === 'scent-finder' },
+      { href: '#/gift-builder', label: T('nav.giftBuilder', 'Gift Builder'), act: s0 === 'gift-builder' },
+      { href: '#/account', label: T('nav.account', 'Account'), act: s0 === 'account' },
+      { href: '#/admin', label: T('nav.admin', 'Admin'), act: s0 === 'admin' }
+    ];
     el.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-        <div style="background:#FFFFFF;padding:5px 10px;border-radius:10px;display:inline-flex;">
-          <img src="${UI.esc(brand.logo)}" alt="${UI.esc(brand.name)}" style="height:34px;width:auto;object-fit:contain;" />
-        </div>
-        <button type="button" class="icon-action" style="color:#FFFFFF;background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.3);" data-close-overlay aria-label="Close">${I.get('x', 22)}</button>
+      <div class="mobile-menu-head">
+        <a href="#/" class="mobile-menu-logo" data-close-overlay aria-label="${UI.esc(brand.name)}">
+          <img src="${UI.esc(brand.logo)}" alt="${UI.esc(brand.name)}" />
+        </a>
+        <button type="button" class="icon-action mobile-menu-close" data-close-overlay aria-label="Close menu">${I.get('x', 20)}</button>
       </div>
-      <nav style="display:flex;flex-direction:column;gap:4px;">
-        ${navItems.map((item) => {
-          const r = Router.parse();
-          const s0 = r.segments?.[0] || '';
-          const s1 = r.segments?.[1] || '';
+      <nav class="mobile-menu-nav" aria-label="Mobile navigation">
+        ${navItems.map((item, idx) => {
           const act = item.match === '' ? s0 === '' : (s0 === 'shop' && s1 === item.match);
-          return `<a href="${item.href}" class="${act ? 'active' : ''}"${act ? ' aria-current="page"' : ''} data-close-overlay>${UI.esc(T(`nav.${item.key}`, item.label))}</a>`;
+          return `<a href="${item.href}" class="${act ? 'active' : ''}" style="--i:${idx}"${act ? ' aria-current="page"' : ''} data-close-overlay><span class="mobile-menu-label">${UI.esc(T(`nav.${item.key}`, item.label))}</span><span class="mobile-menu-chev" aria-hidden="true">›</span></a>`;
         }).join('')}
-        <a href="#/scent-finder" data-close-overlay>${UI.esc(T('nav.scentFinder'))}</a>
-        <a href="#/gift-builder" data-close-overlay>${UI.esc(T('nav.giftBuilder'))}</a>
-        <a href="#/account" data-close-overlay>${UI.esc(T('nav.account'))}</a>
-        <a href="#/admin" data-close-overlay>${UI.esc(T('nav.admin'))}</a>
+        <div class="mobile-menu-divider" role="presentation"><span>More</span></div>
+        ${moreItems.map((m, j) => {
+          const idx = navItems.length + j;
+          return `<a href="${m.href}" class="is-secondary${m.act ? ' active' : ''}" style="--i:${idx}"${m.act ? ' aria-current="page"' : ''} data-close-overlay><span class="mobile-menu-label">${UI.esc(m.label)}</span><span class="mobile-menu-chev" aria-hidden="true">›</span></a>`;
+        }).join('')}
       </nav>`;
   }
 
@@ -581,8 +588,14 @@ window.DSApp = (function () {
       }
       if (e.target.closest('#openMobileMenuBtn')) {
         closeSearchMode(false);
-        renderMobileMenu();
-        document.getElementById('mobileMenu')?.classList.add('open');
+        const menuEl = document.getElementById('mobileMenu');
+        if (menuEl) {
+          menuEl.classList.remove('open');
+          renderMobileMenu();
+          void menuEl.offsetWidth;
+          menuEl.classList.add('open');
+        }
+        document.getElementById('dsBackdrop')?.classList.add('open');
         document.body.classList.add('no-scroll');
         return;
       }
