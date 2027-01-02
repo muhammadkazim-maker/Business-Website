@@ -3100,24 +3100,114 @@ body.is-admin-portal .mfc-scroll-progress { display: none !important; }
 .mfc-adm-dropzone p { font-size: 0.84rem; color: var(--color-charcoal); margin: 0; }
 .mfc-adm-dropzone small { font-size: 0.72rem; color: var(--color-muted); }
 .mfc-adm-upload-status { font-size: 0.76rem; color: var(--color-emerald); font-weight: 600; min-height: 16px; }
-.mfc-adm-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
-.mfc-adm-gallery-empty { grid-column: 1 / -1; font-size: 0.76rem; color: var(--color-muted); text-align: center; padding: 10px; }
+.mfc-adm-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px;
+  border-radius: 10px;
+  transition: background-color 140ms ease;
+}
+.mfc-adm-gallery-grid.drag-over {
+  background: #ECF5F3;
+  outline: 2px dashed var(--color-gold);
+  outline-offset: 2px;
+}
+@media (min-width: 480px) {
+  .mfc-adm-gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 680px) {
+  .mfc-adm-gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .mfc-adm-thumb {
   position: relative;
   aspect-ratio: 1 / 1;
-  border-radius: 9px;
+  border-radius: 10px;
   overflow: hidden;
   border: 1.5px solid var(--color-line-strong);
   background: #FFFFFF;
 }
-.mfc-adm-thumb.is-cover { border-color: var(--color-gold); box-shadow: 0 0 0 2px rgba(200, 162, 74, 0.35); }
+.mfc-adm-thumb.is-cover {
+  border-color: #C8A24A !important;
+  box-shadow: 0 0 0 2px #064E43, 0 0 0 4px rgba(200, 162, 74, 0.42);
+}
 .mfc-adm-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mfc-adm-cover-pill { position: absolute; top: 4px; left: 4px; background: var(--color-emerald); color: #DFBE75; font-size: 0.58rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; }
-.mfc-adm-thumb-cover { position: absolute; top: 4px; left: 4px; background: rgba(255,255,255,0.92); color: var(--color-emerald); border: 1px solid var(--color-emerald); font-size: 0.56rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; cursor: pointer; }
-.mfc-adm-thumb-rm { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(155, 44, 44, 0.92); color: #FFFFFF; font-size: 0.85rem; line-height: 1; cursor: pointer; }
-.mfc-adm-thumb-move { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: space-between; }
-.mfc-adm-thumb-move button { width: 22px; height: 20px; border-radius: 4px; border: none; background: rgba(17, 24, 23, 0.72); color: #FFFFFF; font-size: 0.7rem; cursor: pointer; }
-.mfc-adm-thumb-move button:disabled { opacity: 0.3; cursor: not-allowed; }
+.mfc-adm-cover-pill {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  text-align: center;
+  background: linear-gradient(135deg, #064E43 0%, #0A6B5C 100%);
+  color: #F4DC96;
+  border: 1px solid rgba(200, 162, 74, 0.8);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 4px 6px;
+  border-radius: 7px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+.mfc-adm-thumb-cover {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #064E43;
+  border: 1px solid rgba(6, 78, 67, 0.55);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 4px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.mfc-adm-thumb-cover:hover { background: #064E43; color: #FFFFFF; }
+.mfc-adm-thumb-rm {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(155, 44, 44, 0.94);
+  color: #FFFFFF;
+  font-size: 0.92rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.mfc-adm-addmore-tile {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  border: 2px dashed rgba(6, 78, 67, 0.36);
+  background: #F6FAF8;
+  color: #064E43;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.mfc-adm-addmore-tile:hover {
+  background: #E8F3EE;
+  border-color: #C8A24A;
+  transform: translateY(-1px);
+}
+.mfc-adm-addmore-plus {
+  font-size: 1.55rem;
+  line-height: 1;
+  font-weight: 500;
+}
 
 /* Customer Multi-Image PDP Gallery Controls */
 .pdp-main-media { position: relative; }
@@ -3508,4 +3598,174 @@ body.is-admin-portal .mfc-scroll-progress { display: none !important; }
   background: #16A34A;
   color: #FFFFFF;
   flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Photo Brand Stamp Studio (Pre-Upload Solid Movable & Resizable Text)
+   ========================================================================== */
+.mfc-stamp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.mfc-stamp-modal[hidden] { display: none !important; }
+.mfc-stamp-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 14, 13, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.mfc-stamp-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 680px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: #FAF8F4;
+  border: 1px solid rgba(200, 162, 74, 0.5);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mfc-stamp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mfc-stamp-head h3 {
+  font-size: 1.45rem;
+  color: #064E43;
+  margin: 2px 0 0;
+}
+.mfc-stamp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid var(--color-line);
+  font-size: 0.82rem;
+}
+.mfc-stamp-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.mfc-stamp-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #141918;
+  border: 1.5px solid rgba(6, 78, 67, 0.28);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.mfc-stamp-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 44vh;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+.mfc-stamp-handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: "Manrope", "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.55);
+  transition: box-shadow 120ms ease;
+  z-index: 2;
+}
+.mfc-stamp-handle.has-pill {
+  border-style: solid;
+  border-color: rgba(200, 162, 74, 0.45);
+}
+.mfc-stamp-handle.is-dragging {
+  cursor: grabbing;
+  box-shadow: 0 0 0 2px #C8A24A;
+}
+.mfc-stamp-hint {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+  text-align: center;
+  margin: 0;
+}
+.mfc-stamp-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+.mfc-stamp-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.mfc-stamp-row-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: center;
+}
+@media (min-width: 520px) {
+  .mfc-stamp-row-2 { grid-template-columns: 1.2fr 0.8fr; }
+}
+.mfc-stamp-slider {
+  width: 100%;
+  accent-color: #064E43;
+  cursor: pointer;
+}
+.mfc-stamp-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+.mfc-stamp-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(17, 24, 23, 0.22);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.mfc-stamp-swatch:hover { transform: scale(1.08); }
+.mfc-stamp-swatch.active {
+  box-shadow: 0 0 0 2px #FAF8F4, 0 0 0 4px #064E43;
+  transform: scale(1.08);
+}
+.mfc-stamp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-line);
 }

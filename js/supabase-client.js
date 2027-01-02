@@ -650,9 +650,10 @@ window.MFCBackend = (function () {
         method: 'POST',
         body: form
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
       if (!res.ok || !json?.secure_url) {
-        return { ok: false, error: json?.error?.message || 'Cloudinary upload failed.' };
+        const msg = json?.error?.message || `Cloudinary upload failed (HTTP ${res.status}).`;
+        return { ok: false, error: msg };
       }
       return { ok: true, url: json.secure_url, optimizedUrl: optimizeCloudinaryUrl(json.secure_url, 800) };
     } catch (err) {

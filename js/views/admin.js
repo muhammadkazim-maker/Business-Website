@@ -48,28 +48,37 @@ window.MFCAdmin = (function () {
   }
 
   let editorDisplayIdx = 0;
+  let stampCloseCleanup = null;
 
   function renderGalleryThumbs() {
     const grid = document.getElementById('admGalleryGrid');
-    const addMore = document.getElementById('admAddMoreWrap');
+    const dz = document.getElementById('admDropzone');
     if (!grid) return;
-    if (addMore) addMore.hidden = !editorGallery.length;
-    if (!editorGallery.length) {
-      grid.innerHTML = `<div class="mfc-adm-gallery-empty">No photos added yet. Upload as many photos as you want above (Cloudinary · fast WebP).</div>`;
+    const hasPhotos = editorGallery.length > 0;
+    if (dz) dz.hidden = hasPhotos;
+    grid.hidden = !hasPhotos;
+    if (!hasPhotos) {
+      grid.innerHTML = '';
       return;
     }
     if (editorDisplayIdx < 0 || editorDisplayIdx >= editorGallery.length) editorDisplayIdx = 0;
-    grid.innerHTML = editorGallery.map((url, idx) => {
+    const thumbsHTML = editorGallery.map((url, idx) => {
       const isDisplay = idx === editorDisplayIdx;
       return `
       <div class="mfc-adm-thumb${isDisplay ? ' is-cover' : ''}" data-g-idx="${idx}">
         <img src="${esc(B().optimizeCloudinaryUrl(url, 320))}" alt="" loading="lazy" decoding="async" />
-        ${isDisplay
-          ? `<span class="mfc-adm-cover-pill">★ Display Photo</span>`
-          : `<button type="button" class="mfc-adm-thumb-cover" data-g-cover="${idx}">Set as Display</button>`}
         <button type="button" class="mfc-adm-thumb-rm" data-g-rm="${idx}" aria-label="Remove photo">×</button>
+        ${isDisplay
+          ? `<span class="mfc-adm-cover-pill">★ Main Display</span>`
+          : `<button type="button" class="mfc-adm-thumb-cover" data-g-cover="${idx}">Set as Display</button>`}
       </div>`;
     }).join('');
+    const addMoreTile = `
+      <button type="button" class="mfc-adm-addmore-tile" id="admAddMoreTile" aria-label="Add more photos">
+        <span class="mfc-adm-addmore-plus" aria-hidden="true">+</span>
+        <span>Add More</span>
+      </button>`;
+    grid.innerHTML = thumbsHTML + addMoreTile;
 
     grid.querySelectorAll('[data-g-cover]').forEach((b) => b.addEventListener('click', () => {
       const i = Number(b.dataset.gCover);
@@ -85,6 +94,383 @@ window.MFCAdmin = (function () {
       else if (editorDisplayIdx > i) editorDisplayIdx--;
       renderGalleryThumbs();
     }));
+    document.getElementById('admAddMoreTile')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('admFileInput')?.click();
+    });
+  }
+
+  /* ======================================================================
+     Interactive Pre-Upload Solid Brand Text Stamp Studio (HTML5 Canvas)
+     - Unified Pointer Events (mouse + touch) for smooth dragging & clamping
+     - Proportional text size slider, 4 solid colors, optional pill backdrop
+     - Single & Multi-Photo stepping + "Apply Position to All & Upload"
+     ====================================================================== */
+  function ensureStampModal() {
+    let m = document.getElementById('mfcStampModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'mfcStampModal';
+      m.className = 'mfc-stamp-modal';
+      m.hidden = true;
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.setAttribute('aria-label', 'Photo Brand Stamp Studio');
+      m.innerHTML = `<div class="mfc-stamp-backdrop" data-stamp-cancel></div><div class="mfc-stamp-box" id="mfcStampBox"></div>`;
+      document.body.appendChild(m);
+      m.querySelector('.mfc-stamp-backdrop')?.addEventListener('click', closeStampModal);
+    }
+    return m;
+  }
+
+  function closeStampModal() {
+    const m = document.getElementById('mfcStampModal');
+    if (m) { m.hidden = true; m.classList.remove('open'); }
+    if (typeof stampCloseCleanup === 'function') {
+      try { stampCloseCleanup(); } catch (_) {}
+      stampCloseCleanup = null;
+    }
+  }
+
+  function loadImgFromUrl(url) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error('Could not decode selected image.'));
+      im.src = url;
+    });
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function bakeStampedBlob(item, cfg) {
+    return new Promise((resolve, reject) => {
+      try {
+        const img = item.img;
+        const maxW = 1600;
+        const natW = img.naturalWidth || img.width || 1000;
+        const natH = img.naturalHeight || img.height || 1000;
+        const scale = natW > maxW ? maxW / natW : 1;
+        const cw = Math.max(1, Math.round(natW * scale));
+        const ch = Math.max(1, Math.round(natH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(item.file); return; }
+        ctx.drawImage(img, 0, 0, cw, ch);
+
+        const text = String(cfg.text || '').trim();
+        if (cfg.enabled && text) {
+          const fontPx = Math.max(14, Math.round((cfg.sizePct / 100) * cw));
+          ctx.font = `700 ${fontPx}px "Manrope", "Segoe UI", Arial, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const metrics = ctx.measureText(text);
+          const padX = Math.round(fontPx * 0.55);
+          const padY = Math.round(fontPx * 0.30);
+          const boxW = metrics.width + (cfg.pill ? padX * 2 : 0);
+          const boxH = fontPx * 1.25 + (cfg.pill ? padY * 2 : 0);
+          const minX = Math.min(cw / 2, boxW / 2 + 6);
+          const maxX = Math.max(cw / 2, cw - boxW / 2 - 6);
+          const minY = Math.min(ch / 2, boxH / 2 + 6);
+          const maxY = Math.max(ch / 2, ch - boxH / 2 - 6);
+          const cx = Math.max(minX, Math.min(maxX, item.xPct * cw));
+          const cy = Math.max(minY, Math.min(maxY, item.yPct * ch));
+
+          ctx.globalAlpha = 1;
+          if (cfg.pill) {
+            const isLightText = cfg.color === '#FFFFFF' || cfg.color === '#E5C168';
+            ctx.fillStyle = isLightText ? 'rgba(10, 14, 13, 0.84)' : 'rgba(255, 255, 255, 0.90)';
+            roundRectPath(ctx, cx - boxW / 2, cy - boxH / 2, boxW, boxH, Math.round(fontPx * 0.42));
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+          } else {
+            ctx.shadowColor = cfg.color === '#111111' ? 'rgba(255,255,255,0.68)' : 'rgba(0,0,0,0.72)';
+            ctx.shadowBlur = Math.max(4, Math.round(fontPx * 0.16));
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = Math.max(1, Math.round(fontPx * 0.04));
+          }
+
+          ctx.fillStyle = cfg.color;
+          ctx.fillText(text, cx, cy);
+        }
+
+        canvas.toBlob((blob) => {
+          if (!blob) { reject(new Error('Could not export stamped image.')); return; }
+          const safeName = (item.file?.name || 'mfc-product.jpg').replace(/\.[^.]+$/, '') + '.jpg';
+          resolve(new File([blob], safeName, { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.92);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function openStampStudio(fileList, onUploadFiles) {
+    const rawFiles = [...(fileList || [])].filter((f) => f && f.type.startsWith('image/'));
+    if (!rawFiles.length) return;
+
+    const items = [];
+    for (const f of rawFiles) {
+      const objectUrl = URL.createObjectURL(f);
+      try {
+        const img = await loadImgFromUrl(objectUrl);
+        items.push({ file: f, objectUrl, img, xPct: 0.5, yPct: 0.90 });
+      } catch (_) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+    if (!items.length) {
+      Toast('Could not read selected image(s).');
+      return;
+    }
+
+    const cfg = {
+      enabled: true,
+      text: 'www.mahdiflourishcollection.com',
+      sizePct: 3.4,
+      color: '#FFFFFF',
+      pill: false
+    };
+    const swatches = [
+      { hex: '#FFFFFF', label: 'Pure White' },
+      { hex: '#111111', label: 'Solid Black' },
+      { hex: '#E5C168', label: 'Brand Gold' },
+      { hex: '#064E43', label: 'Brand Emerald' }
+    ];
+    let curIdx = 0;
+
+    const cleanupUrls = () => {
+      items.forEach((it) => { try { URL.revokeObjectURL(it.objectUrl); } catch (_) {} });
+    };
+    stampCloseCleanup = cleanupUrls;
+
+    const modal = ensureStampModal();
+    const box = document.getElementById('mfcStampBox');
+    const multi = items.length > 1;
+    box.innerHTML = `
+      <div class="mfc-stamp-head">
+        <div>
+          <span class="eyebrow" style="margin:0;">Pre-Upload Editor</span>
+          <h3>Photo Brand Stamp Studio</h3>
+        </div>
+        <button type="button" class="icon-action" data-stamp-cancel aria-label="Cancel">${I().get('x', 20)}</button>
+      </div>
+
+      ${multi ? `
+        <div class="mfc-stamp-nav">
+          <button type="button" class="btn btn-outline btn-sm" id="stampPrevBtn">← Prev</button>
+          <strong id="stampCounter">Photo 1 of ${items.length}</strong>
+          <button type="button" class="btn btn-outline btn-sm" id="stampNextBtn">Next →</button>
+        </div>` : ''}
+
+      <div class="mfc-stamp-stage-wrap">
+        <div class="mfc-stamp-stage" id="stampStage">
+          <img id="stampPreviewImg" src="${items[0].objectUrl}" alt="Stamp preview" draggable="false" />
+          <div class="mfc-stamp-handle" id="stampHandle" role="slider" tabindex="0" aria-label="Drag brand text to position"></div>
+        </div>
+        <p class="mfc-stamp-hint">Drag the text directly on the photo with mouse or touch to position it anywhere.</p>
+      </div>
+
+      <div class="mfc-stamp-controls">
+        <div class="mfc-stamp-top-row">
+          <label class="check-row"><input type="checkbox" id="stampEnabledChk" checked /> <span>Include Brand Text</span></label>
+          <label class="check-row"><input type="checkbox" id="stampPillChk" /> <span>Solid Pill Background</span></label>
+        </div>
+
+        <div class="field">
+          <label for="stampTextInput">Brand Text (100% Solid &amp; Crisp)</label>
+          <input id="stampTextInput" class="input" type="text" value="${esc(cfg.text)}" placeholder="www.mahdiflourishcollection.com" />
+        </div>
+
+        <div class="mfc-stamp-row-2">
+          <div class="field">
+            <label for="stampSizeRange">Text Size: <strong id="stampSizeLbl" class="tabular">${cfg.sizePct.toFixed(1)}%</strong></label>
+            <input id="stampSizeRange" class="mfc-stamp-slider" type="range" min="1.8" max="7.5" step="0.1" value="${cfg.sizePct}" />
+          </div>
+          <div class="field">
+            <label>Solid Color</label>
+            <div class="mfc-stamp-swatches" role="group" aria-label="Brand text color">
+              ${swatches.map((sw) => `
+                <button type="button" class="mfc-stamp-swatch${sw.hex === cfg.color ? ' active' : ''}" data-stamp-color="${sw.hex}" style="background:${sw.hex};" title="${sw.label}" aria-label="${sw.label}"></button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="stampErr" class="mfc-auth-feedback is-error" hidden></div>
+
+      <div class="mfc-stamp-foot">
+        <button type="button" class="btn btn-outline btn-sm" data-stamp-cancel>Cancel</button>
+        ${multi
+          ? `<button type="button" class="btn btn-gold btn-sm" id="stampApplyAllBtn">Apply Position to All &amp; Upload</button>
+             <button type="button" class="btn mfc-adm-submit-btn btn-sm" id="stampUploadBtn">${I().get('check', 16)} Upload All (${items.length})</button>`
+          : `<button type="button" class="btn mfc-adm-submit-btn btn-sm" id="stampUploadBtn">${I().get('check', 16)} Apply &amp; Upload Photo</button>`}
+      </div>`;
+
+    modal.hidden = false;
+    modal.classList.add('open');
+
+    const stage = document.getElementById('stampStage');
+    const previewImg = document.getElementById('stampPreviewImg');
+    const handle = document.getElementById('stampHandle');
+
+    const syncHandleVisual = () => {
+      if (!handle || !previewImg) return;
+      const item = items[curIdx];
+      const text = String(cfg.text || '').trim();
+      if (!cfg.enabled || !text) {
+        handle.hidden = true;
+        return;
+      }
+      handle.hidden = false;
+      const dispW = previewImg.clientWidth || 320;
+      const fontPx = Math.max(10, (cfg.sizePct / 100) * dispW);
+      handle.textContent = text;
+      handle.style.fontSize = `${fontPx.toFixed(1)}px`;
+      handle.style.color = cfg.color;
+      if (cfg.pill) {
+        const isLightText = cfg.color === '#FFFFFF' || cfg.color === '#E5C168';
+        handle.classList.add('has-pill');
+        handle.style.background = isLightText ? 'rgba(10, 14, 13, 0.84)' : 'rgba(255, 255, 255, 0.90)';
+        handle.style.textShadow = 'none';
+        handle.style.padding = `${(fontPx * 0.30).toFixed(1)}px ${(fontPx * 0.55).toFixed(1)}px`;
+      } else {
+        handle.classList.remove('has-pill');
+        handle.style.background = 'transparent';
+        handle.style.padding = '2px 4px';
+        handle.style.textShadow = cfg.color === '#111111'
+          ? '0 1px 4px rgba(255,255,255,0.72)'
+          : '0 1px 5px rgba(0,0,0,0.78)';
+      }
+
+      // Clamp handle center inside preview bounds
+      const hw = handle.offsetWidth || 80;
+      const hh = handle.offsetHeight || 20;
+      const dispH = previewImg.clientHeight || 240;
+      const minX = Math.min(0.5, (hw / 2 + 4) / dispW);
+      const maxX = Math.max(0.5, 1 - (hw / 2 + 4) / dispW);
+      const minY = Math.min(0.5, (hh / 2 + 4) / dispH);
+      const maxY = Math.max(0.5, 1 - (hh / 2 + 4) / dispH);
+      item.xPct = Math.max(minX, Math.min(maxX, item.xPct));
+      item.yPct = Math.max(minY, Math.min(maxY, item.yPct));
+      handle.style.left = `${(item.xPct * 100).toFixed(2)}%`;
+      handle.style.top = `${(item.yPct * 100).toFixed(2)}%`;
+    };
+
+    const showPhoto = (nextIdx) => {
+      curIdx = Math.max(0, Math.min(items.length - 1, nextIdx));
+      previewImg.src = items[curIdx].objectUrl;
+      const ctr = document.getElementById('stampCounter');
+      if (ctr) ctr.textContent = `Photo ${curIdx + 1} of ${items.length}`;
+      const prevBtn = document.getElementById('stampPrevBtn');
+      const nextBtn = document.getElementById('stampNextBtn');
+      if (prevBtn) prevBtn.disabled = curIdx === 0;
+      if (nextBtn) nextBtn.disabled = curIdx === items.length - 1;
+      if (previewImg.complete) syncHandleVisual();
+    };
+
+    previewImg.addEventListener('load', syncHandleVisual);
+    window.requestAnimationFrame(syncHandleVisual);
+
+    // Unified Pointer Events for silky mouse + touch dragging
+    let dragging = false;
+    const moveToPointer = (clientX, clientY) => {
+      const rect = previewImg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      items[curIdx].xPct = (clientX - rect.left) / rect.width;
+      items[curIdx].yPct = (clientY - rect.top) / rect.height;
+      syncHandleVisual();
+    };
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      handle.classList.add('is-dragging');
+      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      moveToPointer(e.clientX, e.clientY);
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      moveToPointer(e.clientX, e.clientY);
+    });
+    const stopDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      handle.classList.remove('is-dragging');
+      try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    handle.addEventListener('pointerup', stopDrag);
+    handle.addEventListener('pointercancel', stopDrag);
+
+    // Also allow tapping anywhere on stage to reposition quickly
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target === handle || !cfg.enabled) return;
+      moveToPointer(e.clientX, e.clientY);
+    });
+
+    document.getElementById('stampPrevBtn')?.addEventListener('click', () => showPhoto(curIdx - 1));
+    document.getElementById('stampNextBtn')?.addEventListener('click', () => showPhoto(curIdx + 1));
+    document.getElementById('stampEnabledChk')?.addEventListener('change', (e) => { cfg.enabled = Boolean(e.target.checked); syncHandleVisual(); });
+    document.getElementById('stampPillChk')?.addEventListener('change', (e) => { cfg.pill = Boolean(e.target.checked); syncHandleVisual(); });
+    document.getElementById('stampTextInput')?.addEventListener('input', (e) => { cfg.text = e.target.value; syncHandleVisual(); });
+    document.getElementById('stampSizeRange')?.addEventListener('input', (e) => {
+      cfg.sizePct = Number(e.target.value || 3.4);
+      const lbl = document.getElementById('stampSizeLbl');
+      if (lbl) lbl.textContent = `${cfg.sizePct.toFixed(1)}%`;
+      syncHandleVisual();
+    });
+    box.querySelectorAll('[data-stamp-color]').forEach((btn) => btn.addEventListener('click', () => {
+      cfg.color = btn.dataset.stampColor;
+      box.querySelectorAll('[data-stamp-color]').forEach((x) => x.classList.toggle('active', x === btn));
+      syncHandleVisual();
+    }));
+    box.querySelectorAll('[data-stamp-cancel]').forEach((b) => b.addEventListener('click', closeStampModal));
+
+    const runUpload = async (applyPosToAll) => {
+      const upBtn = document.getElementById('stampUploadBtn');
+      const allBtn = document.getElementById('stampApplyAllBtn');
+      const errEl = document.getElementById('stampErr');
+      if (errEl) errEl.hidden = true;
+      if (upBtn) { upBtn.disabled = true; upBtn.textContent = 'Processing...'; }
+      if (allBtn) allBtn.disabled = true;
+
+      if (applyPosToAll) {
+        const refX = items[curIdx].xPct;
+        const refY = items[curIdx].yPct;
+        items.forEach((it) => { it.xPct = refX; it.yPct = refY; });
+      }
+
+      try {
+        const bakedFiles = [];
+        for (let i = 0; i < items.length; i++) {
+          if (upBtn) upBtn.textContent = `Preparing ${i + 1}/${items.length}...`;
+          const f = await bakeStampedBlob(items[i], cfg);
+          bakedFiles.push(f);
+        }
+        closeStampModal();
+        await onUploadFiles(bakedFiles);
+      } catch (err) {
+        if (errEl) { errEl.textContent = err?.message || 'Error processing image.'; errEl.hidden = false; }
+        if (upBtn) { upBtn.disabled = false; upBtn.textContent = multi ? `Upload All (${items.length})` : 'Apply & Upload Photo'; }
+        if (allBtn) allBtn.disabled = false;
+      }
+    };
+
+    document.getElementById('stampUploadBtn')?.addEventListener('click', () => runUpload(false));
+    document.getElementById('stampApplyAllBtn')?.addEventListener('click', () => runUpload(true));
   }
 
   function updatePricePreview() {
@@ -155,21 +541,19 @@ window.MFCAdmin = (function () {
           </select>
         </div>
 
-        <!-- 2. Product Photos — Unlimited Upload + Choose Display Photo -->
+        <!-- 2. Product Photos — Unlimited Upload + Brand Stamp Studio + Inline Grid -->
         <div class="field">
-          <label>2. Product Photos (Unlimited · Click ★ to Choose Display Photo)</label>
+          <label>2. Product Photos (Unlimited · Solid Brand Stamp &amp; Choose Main Display)</label>
+          <input type="file" id="admFileInput" accept="image/*" multiple hidden />
           <div class="mfc-adm-dropzone" id="admDropzone">
-            <input type="file" id="admFileInput" accept="image/*" multiple hidden />
             <div>${I().get('upload', 22)}</div>
             <p><strong>Click to upload photos</strong> or drag &amp; drop (unlimited)</p>
-            <small>Direct Cloudinary upload (${esc(B().CLOUDINARY_CLOUD_NAME)}). Default Display Photo is the 1st uploaded image.</small>
+            <small>Opens Brand Stamp Studio (${esc(B().CLOUDINARY_CLOUD_NAME)} · fast WebP). Default Main Display is photo #1.</small>
             <button type="button" class="btn btn-outline btn-sm" id="admPickFilesBtn" style="margin-top:8px;">+ Upload Photos</button>
           </div>
+          <div class="mfc-adm-gallery-grid" id="admGalleryGrid" hidden></div>
           <div id="admUploadStatus" class="mfc-adm-upload-status"></div>
-          <div class="mfc-adm-gallery-grid" id="admGalleryGrid"></div>
-          <div id="admAddMoreWrap" class="mfc-adm-addmore-wrap" hidden>
-            <button type="button" class="btn btn-outline btn-sm" id="admAddMoreBtn">+ Add More Photos</button>
-          </div>
+          <div id="admUploadError" class="mfc-auth-feedback is-error" hidden></div>
         </div>
 
         <!-- 3. Product Title (Required) -->
@@ -263,12 +647,15 @@ window.MFCAdmin = (function () {
       });
     }
 
-    const handleFiles = async (fileList) => {
-      const files = [...(fileList || [])].filter((f) => f && f.type.startsWith('image/'));
+    const uploadBakedFiles = async (bakedFiles) => {
+      const files = [...(bakedFiles || [])].filter(Boolean);
       if (!files.length) return;
       const st = document.getElementById('admUploadStatus');
-      if (st) st.textContent = `Uploading ${files.length} photo(s) to Cloudinary...`;
+      const errBox = document.getElementById('admUploadError');
+      if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+      if (st) st.textContent = `Uploading ${files.length} stamped photo(s) to Cloudinary...`;
       let okCount = 0;
+      const errors = [];
       for (const f of files) {
         try {
           const res = await B().uploadToCloudinary(f);
@@ -277,27 +664,47 @@ window.MFCAdmin = (function () {
             okCount++;
             renderGalleryThumbs();
           } else {
-            Toast(`Upload failed: ${res.error}`);
+            const msg = res?.error || 'Unknown Cloudinary error.';
+            errors.push(msg);
+            Toast(`Upload failed: ${msg}`);
           }
         } catch (upErr) {
-          Toast(`Upload error: ${upErr?.message || 'Failed'}`);
+          const msg = upErr?.message || 'Network error uploading to Cloudinary.';
+          errors.push(msg);
+          Toast(`Upload error: ${msg}`);
         }
       }
-      if (st) st.textContent = okCount ? `✓ ${okCount} photo(s) uploaded. Click "Set as Display" on any photo to change the Display Cover.` : 'Upload failed — check Cloudinary preset mfc_products.';
+      if (errors.length && errBox) {
+        errBox.textContent = `Cloudinary error: ${errors[0]}`;
+        errBox.hidden = false;
+      }
+      if (st) {
+        st.textContent = okCount
+          ? `✓ ${okCount} photo(s) uploaded. Click "Set as Display" on any thumbnail to choose Main Display.`
+          : '';
+      }
+    };
+
+    const handleFiles = (fileList) => {
+      const files = [...(fileList || [])].filter((f) => f && f.type.startsWith('image/'));
+      if (!files.length) return;
+      openStampStudio(files, uploadBakedFiles);
     };
 
     const fileInput = document.getElementById('admFileInput');
     const dz = document.getElementById('admDropzone');
+    const gridEl = document.getElementById('admGalleryGrid');
     document.getElementById('admPickFilesBtn')?.addEventListener('click', (e) => { e.stopPropagation(); fileInput?.click(); });
-    document.getElementById('admAddMoreBtn')?.addEventListener('click', (e) => { e.stopPropagation(); fileInput?.click(); });
     dz?.addEventListener('click', (e) => { if (e.target.id !== 'admPickFilesBtn') fileInput?.click(); });
     fileInput?.addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
-    dz?.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag-over'); });
-    dz?.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-    dz?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dz.classList.remove('drag-over');
-      handleFiles(e.dataTransfer?.files);
+    [dz, gridEl].forEach((zone) => {
+      zone?.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+      zone?.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        handleFiles(e.dataTransfer?.files);
+      });
     });
 
     document.getElementById('admProductForm')?.addEventListener('submit', async (e) => {
@@ -453,7 +860,7 @@ window.MFCAdmin = (function () {
       </div>`;
   }
 
-  return { openProductEditor, openDeleteConfirm, closeModal, resolveAdminTab, renderAdminLoading, renderAdminErrorCard };
+  return { openProductEditor, openDeleteConfirm, openStampStudio, closeModal, resolveAdminTab, renderAdminLoading, renderAdminErrorCard };
 })();
 
 window.DSViews.admin = function (route) {
