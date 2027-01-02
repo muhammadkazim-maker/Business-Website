@@ -61,9 +61,30 @@
 
   function getProducts() {
     if (Array.isArray(state.productOverrides)) return state.productOverrides;
-    const remote = window.MFCBackend?.getRemoteProducts?.();
-    if (Array.isArray(remote) && remote.length > 0) return remote;
-    return window.DSProducts || [];
+    const localList = Array.isArray(window.DSProducts) ? window.DSProducts : [];
+    const remoteList = window.MFCBackend?.getRemoteProducts?.();
+    if (!Array.isArray(remoteList) || remoteList.length === 0) return localList;
+
+    // Smart Per-Category 1-for-1 Replacement Merge:
+    // Real Supabase products (newest first) replace the first N dummy slots in their own category
+    const cats = (window.DSConfig?.categories || []).map((c) => c.id);
+    const merged = [];
+    const handled = new Set();
+    cats.forEach((catId) => {
+      handled.add(catId);
+      const reals = remoteList
+        .filter((p) => p && p.category === catId)
+        .sort((a, b) => {
+          const ta = a.createdAt ? Date.parse(a.createdAt) || 0 : 0;
+          const tb = b.createdAt ? Date.parse(b.createdAt) || 0 : 0;
+          return tb - ta;
+        });
+      const dummies = localList.filter((p) => p && p.category === catId);
+      const keepDummies = reals.length >= 50 ? [] : dummies.slice(reals.length);
+      merged.push(...reals, ...keepDummies);
+    });
+    remoteList.forEach((p) => { if (p && !handled.has(p.category)) merged.push(p); });
+    return merged;
   }
 
   function getCurrencies() {

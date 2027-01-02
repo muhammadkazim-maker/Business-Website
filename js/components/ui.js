@@ -81,11 +81,13 @@ window.DSUI = (function () {
          </div>`;
 
     const isAdminMode = Boolean(window.MFCBackend?.isAdmin?.() && (document.body.classList.contains('is-admin-portal') || window.DSRouter?.parse?.().segments?.[0] === 'admin' || window.DSRouter?.parse?.().segments?.[0] === 'shop'));
+    const isDemoAdmin = Boolean(isAdminMode && p.isDummy && !p.isRemote);
     return `
       <div class="prod-reveal-wrap reveal">
         <article class="prod-card${compact ? ' is-compact' : ''}${hasResellerBox ? ' has-reseller-price' : ''}" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
           <div class="prod-media" data-nav="${pdpHref}" role="link" tabindex="0" aria-label="${esc(p.name)}">
             ${mediaHTML}
+            ${isDemoAdmin ? `<span class="mfc-admin-demo-pill" title="Local placeholder item — replaced automatically when real products are uploaded">Demo</span>` : ''}
             <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
               ${I().get(wished ? 'heart-filled' : 'heart', 12)}
             </button>
@@ -101,8 +103,8 @@ window.DSUI = (function () {
             </div>
             ${isAdminMode ? `
               <div class="prod-admin-bar">
-                <button type="button" class="prod-admin-btn edit" data-admin-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${I().get('edit', 11)} Edit</button>
-                <button type="button" class="prod-admin-btn del" data-admin-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">${I().get('trash', 11)} Delete</button>
+                <button type="button" class="prod-admin-btn edit" data-admin-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${I().get('edit', 11)} ${isDemoAdmin ? 'Replace' : 'Edit'}</button>
+                ${!isDemoAdmin ? `<button type="button" class="prod-admin-btn del" data-admin-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">${I().get('trash', 11)} Delete</button>` : ''}
               </div>` : ''}
           </div>
         </article>

@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Mahdi Flourish Collection (MFC) — Full 108-Product Dummy Catalog
-   9 categories × 12 complete dummy products each (2 full rows × 6 cards desktop).
-   Every single card has a curated visual under assets/images/ & realistic comparePKR
-   with zero "Photo Coming Soon" empty boxes and zero broken <img> tags.
+   Mahdi Flourish Collection (MFC) — Full 450-Product Local Dummy Catalog
+   9 categories × 50 realistic dummy products each (0 KB Supabase egress).
+   Smart 1-for-1 merge replaces the first N dummy slots in each category
+   as real Supabase products are uploaded (newest real product at slot #1).
    ========================================================================== */
 
 (function () {
@@ -10,7 +10,7 @@
     return { id, label, sku, prices: { PKR: pkr, USD: usd, AED: aed, GBP: gbp }, comparePKR, stock };
   }
 
-  const DISC_STEPS = [0.16, 0.22, 0.18, 0.25, 0.20, 0.28, 0.15, 0.24, 0.30, 0.19, 0.26, 0.17];
+  const DISC_STEPS = [0.10, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.25, 0.26, 0.28, 0.12, 0.19];
   function seedIndex(id) {
     let h = 0;
     const s = String(id || '');
@@ -38,6 +38,8 @@
       isNew: Boolean(opts.isNew),
       isFeatured: Boolean(opts.isFeatured),
       onOffer: Boolean(opts.onOffer),
+      isDummy: true,
+      isRemote: false,
       image: opts.image,
       hoverImage: opts.hoverImage || null,
       imgPos: opts.imgPos || 'center',
@@ -87,17 +89,17 @@
 
   const cosmetics = [
     make({ id: 'mfc-cs-01', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Damask Rosewater Mist', subtitle: 'Steam-distilled floral hydrosol in frosted glass.', isNew: true, isFeatured: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'center', icon: 'sparkles', variants: [v('100ml', '100ml Spray', 'MFC-CS01', 1850, 8, 29, 6.2, 20)] }),
-    make({ id: 'mfc-cs-02', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Shea & Rose Lip Tint', subtitle: 'Sheer buildable tint with sweet almond oil.', onOffer: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'left top', icon: 'sparkles', variants: [v('rose', 'Muted Rose', 'MFC-CS02', 1200, 5.5, 19, 4.2, 14, 1500)] }),
-    make({ id: 'mfc-cs-03', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Saffron Night Facial Oil', subtitle: 'Lightweight botanical oil for overnight glow.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'right center', icon: 'sparkles', variants: [v('30ml', '30ml Dropper', 'MFC-CS03', 2650, 11, 41, 8.8, 12)] }),
-    make({ id: 'mfc-cs-04', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Brass Kohl Surma Vial', subtitle: 'Finely milled heritage kohl with brass stick.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'center top', icon: 'sparkles', variants: [v('5g', '5g Brass', 'MFC-CS04', 1450, 6.2, 23, 5, 18)] }),
+    make({ id: 'mfc-cs-02', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Argan Repair Shampoo', subtitle: 'Sulfate-free botanical shampoo for smooth daily shine.', onOffer: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'left top', icon: 'sparkles', variants: [v('300ml', '300ml Pump', 'MFC-CS02', 1650, 7, 25, 5.5, 18, 1980)] }),
+    make({ id: 'mfc-cs-03', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Herbal Rosemary Hair Oil', subtitle: 'Cold-pressed nourishing scalp & root elixir.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'right center', icon: 'sparkles', variants: [v('100ml', '100ml Dropper', 'MFC-CS03', 1950, 8.2, 30, 6.5, 16)] }),
+    make({ id: 'mfc-cs-04', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Artisan Olive & Laurel Soap', subtitle: 'Traditional cold-processed bar for gentle cleansing.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'center top', icon: 'sparkles', variants: [v('120g', '120g Bar', 'MFC-CS04', 850, 3.6, 13, 2.8, 28)] }),
     make({ id: 'mfc-cs-05', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Rosehip Hand Cream', subtitle: 'Fast-absorbing velvety hand balm with Vitamin E.', isNew: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'left center', icon: 'sparkles', variants: [v('50ml', '50ml Tube', 'MFC-CS05', 1350, 5.8, 21, 4.6, 20)] }),
     make({ id: 'mfc-cs-06', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Multani & Rose Clay Mask', subtitle: 'Purifying mineral clay blended with rose petals.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'right top', icon: 'sparkles', variants: [v('100g', '100g Jar', 'MFC-CS06', 1600, 6.8, 25, 5.4, 16)] }),
-    make({ id: 'mfc-cs-07', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Argan Lash & Brow Serum', subtitle: 'Cold-pressed argan oil with precision wand.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'left bottom', icon: 'sparkles', variants: [v('10ml', '10ml Wand', 'MFC-CS07', 1550, 6.5, 24, 5.2, 19)] }),
-    make({ id: 'mfc-cs-08', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Peony Cream Cheek Tint', subtitle: 'Blendable sunlit flush with soft satin finish.', onOffer: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'right bottom', icon: 'sparkles', variants: [v('6g', '6g Compact', 'MFC-CS08', 1750, 7.2, 27, 5.8, 15, 2100)] }),
+    make({ id: 'mfc-cs-07', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Bamboo Charcoal Toothbrush Set', subtitle: 'Soft biodegradable bristles for gentle oral care.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'left bottom', icon: 'sparkles', variants: [v('set2', 'Pack of 2', 'MFC-CS07', 650, 2.8, 10, 2.2, 32)] }),
+    make({ id: 'mfc-cs-08', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Sidr & Honey Body Wash', subtitle: 'Soothing botanical shower gel for sensitive skin.', onOffer: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'right bottom', icon: 'sparkles', variants: [v('250ml', '250ml Pump', 'MFC-CS08', 1750, 7.2, 27, 5.8, 19, 2100)] }),
     make({ id: 'mfc-cs-09', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Aloe & Neroli Gel Toner', subtitle: 'Cooling botanical toner balancing daily skin.', isNew: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'center bottom', icon: 'sparkles', variants: [v('120ml', '120ml Bottle', 'MFC-CS09', 1650, 7, 25, 5.5, 18)] }),
-    make({ id: 'mfc-cs-10', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Nourishing Glow Lip Balm', subtitle: 'Deeply hydrating honey & cocoa butter balm.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'center', icon: 'sparkles', variants: [v('10g', '10g Glass Jar', 'MFC-CS10', 980, 4.2, 15, 3.3, 25)] }),
+    make({ id: 'mfc-cs-10', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Miswak Herbal Toothpaste', subtitle: 'Fluoride-free mint & miswak fresh breath formula.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'center', icon: 'sparkles', variants: [v('100g', '100g Tube', 'MFC-CS10', 780, 3.3, 12, 2.6, 30)] }),
     make({ id: 'mfc-cs-11', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Sandalwood Calm Body Lotion', subtitle: 'Silky botanical moisture with warm woody notes.', isNew: true, image: 'assets/images/cat-cosmetics.svg', imgPos: 'left center', icon: 'sparkles', variants: [v('200ml', '200ml Pump', 'MFC-CS11', 2150, 9, 33, 7, 16)] }),
-    make({ id: 'mfc-cs-12', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Chamomile Gentle Eye Cream', subtitle: 'Lightweight cooling cream for rested mornings.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'right top', icon: 'sparkles', variants: [v('15ml', '15ml Jar', 'MFC-CS12', 1950, 8.2, 30, 6.5, 18)] })
+    make({ id: 'mfc-cs-12', category: 'cosmetics', brand: 'MFC Botanicals', name: 'Combed Cotton Spa Towel', subtitle: 'Plush absorbent Turkish cotton face & hand towel.', image: 'assets/images/cat-cosmetics.svg', imgPos: 'right top', icon: 'sparkles', variants: [v('std', '50×90 cm', 'MFC-CS12', 1450, 6.2, 23, 5, 22)] })
   ];
 
   const perfumes = [
@@ -190,5 +192,68 @@
     make({ id: 'mfc-bn-12', category: 'banners', brand: 'MFC Decor', name: 'Gold Foil Welcome Backdrop', subtitle: 'Lightweight event banner with corner grommets.', image: 'assets/images/cat-banners.svg', imgPos: 'right center', icon: 'flag', variants: [v('5x3', '5×3 ft Banner', 'MFC-BN12', 3150, 13, 48, 10.5, 12)] })
   ];
 
-  window.DSProducts = [...hijab, ...books, ...cosmetics, ...perfumes, ...foodItems, ...dresses, ...tabarrukat, ...bags, ...banners];
+  /* Compact deterministic expander: fills every category to exactly 50 items locally (0 KB egress) */
+  const POS_POOL = ['center', 'left top', 'right center', 'center top', 'left center', 'right top', 'center bottom', 'left bottom', 'right bottom'];
+  const VARIANT_META = {
+    hijab:      { prefix: 'hj', tints: ['Emerald', 'Ivory', 'Sage', 'Champagne', 'Charcoal', 'Dusty Rose', 'Olive', 'Sand', 'Teal', 'Espresso'], styles: ['Iranian Chador', 'Floral Namaz Chadar', 'Maghnaeh Drape', 'Chiffon Hijab', 'Jersey Wrap', 'Matte Silk Scarf', 'Modal Stole', 'Crepe Hijab'] },
+    books:      { prefix: 'bk', tints: ['Classic', 'Pocket', 'Hardcover', 'Illustrated', 'Study', 'Gift', 'Annotated', 'Family', 'Bilingual', 'Archival'], styles: ['Islamic Reflections', 'Dua & Munajat', 'Ethics Companion', 'Heritage Reader', 'Patience & Gratitude', 'Youth Stories', 'Quran Journal', 'Sermon Anthology'] },
+    cosmetics:  { prefix: 'cs', tints: ['Botanical', 'Organic', 'Herbal', 'Pure', 'Calming', 'Revitalizing', 'Gentle', 'Soothing', 'Natural', 'Artisan'], styles: ['Shampoo', 'Castile Soap Bar', 'Hair Elixir Oil', 'Body Wash', 'Hand Cream', 'Spa Towel', 'Herbal Toothpaste', 'Clay Cleansing Bar'] },
+    perfumes:   { prefix: 'pf', tints: ['Royal', 'Velvet', 'Noir', 'Smoked', 'Golden', 'Wild', 'Pure', 'Amber', 'Midnight', 'Reserve'], styles: ['Oud Extrait', 'Attar Oil', 'Eau de Parfum', 'Musk Tahara', 'Saffron Blend', 'Rosewood Mist', 'Cedar Essence', 'Discovery Vial'] },
+    'food-items': { prefix: 'fd', tints: ['Iranian', 'Artisan', 'Highland', 'Royal', 'Premium', 'Roasted', 'Golden', 'Classic', 'Select', 'Heritage'], styles: ['Pistachio Chocolate', 'Honey Jar', 'Saffron Tin', 'Stuffed Dates', 'Cream Toffee', 'Butter Biscuits', 'Rose Nougat', 'Cardamom Kahwa'] },
+    dresses:    { prefix: 'dr', tints: ['Emerald', 'Ivory', 'Sage', 'Bronze', 'Charcoal', 'Taupe', 'Sand', 'Plum', 'Olive', 'Pearl'], styles: ['Nida Abaya', 'Pleated Maxi', 'Embroidered Kurta', 'Linen Co-ord', 'Festive Kaftan', 'Open Abaya', 'Crepe Tunic', 'Prayer Chaddar'] },
+    tabarrukat: { prefix: 'tb', tints: ['Karbala', 'Heritage', 'Emerald', 'Silver', 'Gold-Trim', 'Hand-Carved', 'Velvet', 'Sacred', 'Checkered', 'Classic'], styles: ['Clay Sajdagah', 'Stone Tasbeeh', 'Baseej Chafiyeh', 'Prayer Mat', 'Quran Cover', 'Rehal Stand', 'Zari Ring Counter', 'Majlis Gift Box'] },
+    bags:       { prefix: 'bg', tints: ['Emerald', 'Black Quilted', 'Tan Leather', 'Ivory', 'Forest Slate', 'Warm Taupe', 'Charcoal', 'Espresso', 'Olive', 'Champagne'], styles: ['Everyday Tote', 'Crossbody Bag', 'Top-Handle Satchel', 'Envelope Clutch', 'Shoulder Hobo', 'Book Tote', 'Travel Organizer', 'Zipper Case'] },
+    banners:    { prefix: 'bn', tints: ['Emerald Velvet', 'Black Velvet', 'Gold-Script', 'Silver-Trim', 'Ivory Linen', 'Royal Teal', 'Majlis', 'Eid', 'Custom', 'Ceremonial'], styles: ['Wall Banner', 'Hanging Alam Cloth', 'Door Drape', 'Calligraphy Panel', 'Table Runner', 'Event Flag', 'Blessing Scroll', 'Fringe Backdrop'] }
+  };
+
+  function expandTo50(baseList, catId) {
+    const out = baseList.slice(0, 50);
+    const meta = VARIANT_META[catId] || { prefix: catId.slice(0, 2), tints: ['Signature'], styles: ['Collection Item'] };
+    const total = 50;
+    for (let idx = out.length; idx < total; idx += 1) {
+      const tpl = baseList[idx % baseList.length];
+      const num = String(idx + 1).padStart(2, '0');
+      const tint = meta.tints[(idx * 3 + Math.floor(idx / 4)) % meta.tints.length];
+      const style = meta.styles[(idx * 2 + Math.floor(idx / 3)) % meta.styles.length];
+      const baseV = tpl.variants[0];
+      const rawPKR = Number(baseV.prices?.PKR || 1500);
+      const mult = 0.85 + ((idx % 7) * 0.08);
+      const pkr = Math.max(450, Math.round((rawPKR * mult) / 50) * 50);
+      const disc = DISC_STEPS[idx % DISC_STEPS.length];
+      const comparePKR = Math.max(pkr + 50, Math.round((pkr / (1 - disc)) / 50) * 50);
+      const usd = Number((pkr * 0.0036).toFixed(2));
+      const aed = Number((pkr * 0.0132).toFixed(2));
+      const gbp = Number((pkr * 0.0028).toFixed(2));
+      out.push(make({
+        id: `mfc-${meta.prefix}-${num}`,
+        category: catId,
+        brand: tpl.brand,
+        name: `${tint} ${style} ${num}`,
+        subtitle: tpl.subtitle,
+        isNew: idx % 5 === 0,
+        isFeatured: false,
+        onOffer: true,
+        image: tpl.image,
+        imgPos: POS_POOL[idx % POS_POOL.length],
+        icon: tpl.placeholderIcon,
+        tint: tpl.placeholderTint,
+        perfumeMeta: tpl.perfumeMeta,
+        foodMeta: tpl.foodMeta,
+        variants: [v('std', baseV.label, `MFC-${meta.prefix.toUpperCase()}${num}`, pkr, usd, aed, gbp, 8 + (idx % 18), comparePKR)]
+      }));
+    }
+    return out;
+  }
+
+  window.DSProducts = [
+    ...expandTo50(hijab, 'hijab'),
+    ...expandTo50(books, 'books'),
+    ...expandTo50(cosmetics, 'cosmetics'),
+    ...expandTo50(perfumes, 'perfumes'),
+    ...expandTo50(foodItems, 'food-items'),
+    ...expandTo50(dresses, 'dresses'),
+    ...expandTo50(tabarrukat, 'tabarrukat'),
+    ...expandTo50(bags, 'bags'),
+    ...expandTo50(banners, 'banners')
+  ];
 })();

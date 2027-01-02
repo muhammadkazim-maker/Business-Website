@@ -12,11 +12,11 @@ window.MFCBackend = (function () {
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_EyO8tVIeWncM0JVCeBAVGQ_yemYh-XR';
   const CLOUDINARY_CLOUD_NAME = 'xtwi2lcf';
   const CLOUDINARY_UPLOAD_PRESET = 'mfc_products';
-  const CATALOG_CACHE_KEY = 'mfc_catalog_cache_v1';
+  const CATALOG_CACHE_KEY = 'mfc_catalog_cache_v2';
   const DEFAULT_CAT_ORDER = ['hijab', 'books', 'cosmetics', 'perfumes', 'food-items', 'dresses', 'tabarrukat', 'bags', 'banners'];
 
   const PROFILE_COLS = 'id, email, full_name, phone, city, business_name, role, reseller_status, created_at';
-  const PRODUCT_COLS = 'id, category, brand, title, subtitle, description, image_url, gallery_images, retail_price, compare_price, stock, is_active, is_featured';
+  const PRODUCT_COLS = 'id, category, brand, title, subtitle, description, image_url, gallery_images, retail_price, compare_price, stock, is_active, is_featured, created_at';
 
   let client = null;
   let currentUser = null;
@@ -159,6 +159,8 @@ window.MFCBackend = (function () {
       isFeatured: Boolean(row.is_featured),
       isActive: row.is_active !== false,
       isRemote: true,
+      isDummy: false,
+      createdAt: row.created_at || null,
       stock,
       placeholderIcon: catObj?.icon || 'sparkles',
       placeholderTint: catObj?.tint || '#064E43',
@@ -214,7 +216,8 @@ window.MFCBackend = (function () {
         const { data: rows, error: prodErr } = await sb
           .from('products')
           .select(PRODUCT_COLS)
-          .eq('is_active', true);
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
 
         if (prodErr || !Array.isArray(rows) || rows.length === 0) {
           remoteProducts = null;

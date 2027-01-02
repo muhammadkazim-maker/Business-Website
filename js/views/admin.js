@@ -743,7 +743,7 @@ window.MFCAdmin = (function () {
       let res;
       try {
         res = await B().saveProduct({
-          id: existing?.id || null,
+          id: isRemote ? (existing?.id || null) : null,
           isExistingRemote: isRemote,
           category: document.getElementById('admCat').value,
           brand: document.getElementById('admBrand').value.trim() || 'Mahdi Flourish',
@@ -1134,12 +1134,14 @@ window.DSViewHooks.admin = function (route) {
       });
       const tbody = document.getElementById('admProdRows');
       if (!tbody) return;
-      tbody.innerHTML = filtered.length ? filtered.map((p) => `
+      tbody.innerHTML = filtered.length ? filtered.map((p) => {
+        const isDemo = Boolean(p.isDummy && !p.isRemote);
+        return `
         <tr>
           <td>
             <div style="display:flex;align-items:center;gap:10px;">
-              ${p.image ? `<img src="${esc(B.optimizeCloudinaryUrl(p.image, 100))}" alt="" style="width:40px;height:40px;border-radius:7px;object-fit:cover;flex-shrink:0;" />` : ''}
-              <div><strong>${esc(p.name)}</strong><div style="font-size:0.72rem;color:var(--color-muted);">${esc(p.brand)}</div></div>
+              ${p.image ? `<img src="${esc(B.optimizeCloudinaryUrl(p.image, 100))}" alt="" loading="lazy" decoding="async" style="width:40px;height:40px;border-radius:7px;object-fit:cover;flex-shrink:0;" />` : ''}
+              <div><strong>${esc(p.name)}</strong>${isDemo ? ` <span class="mfc-admin-demo-pill is-inline">Demo</span>` : ''}<div style="font-size:0.72rem;color:var(--color-muted);">${esc(p.brand)}</div></div>
             </div>
           </td>
           <td>${esc(p.category)}</td>
@@ -1147,18 +1149,19 @@ window.DSViewHooks.admin = function (route) {
           <td><span class="badge ${p.stock <= 0 ? 'badge-danger' : p.stock <= 5 ? 'badge-gold' : 'badge-success'}">${p.stock} in stock</span></td>
           <td>
             <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-outline btn-sm" data-admin-edit="${esc(p.id)}">Edit</button>
-              <button type="button" class="btn btn-sm" style="background:var(--color-danger-tint);color:var(--color-danger);" data-admin-del="${esc(p.id)}">Delete</button>
+              <button type="button" class="btn btn-outline btn-sm" data-admin-edit="${esc(p.id)}">${isDemo ? 'Replace' : 'Edit'}</button>
+              ${!isDemo ? `<button type="button" class="btn btn-sm" style="background:var(--color-danger-tint);color:var(--color-danger);" data-admin-del="${esc(p.id)}">Delete</button>` : ''}
             </div>
           </td>
-        </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--color-muted);padding:28px;">No matching products found.</td></tr>`;
+        </tr>`;
+      }).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--color-muted);padding:28px;">No matching products found.</td></tr>`;
     };
 
     (async () => {
       try {
       const res = await B.fetchAdminProducts();
       rawRemoteCount = res.ok ? res.rawCount : 0;
-      allProds = res.ok && res.products.length ? res.products : window.DSStore.getProducts();
+      allProds = window.DSStore.getProducts();
       const cats = window.DSConfig?.categories || [];
       body.innerHTML = `
         <div class="mfc-adm-tab-head">
