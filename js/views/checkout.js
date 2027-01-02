@@ -53,7 +53,8 @@ window.DSViewHooks.checkout = function () {
     const num = String(brand.whatsappNumber || '923000000000').replace(/\D/g, '');
     const itemsText = (ord.items || []).map((i) => `- ${i.name} × ${i.qty} (${Cur.formatAmount(i.lineDisplay || 0, ord.currency)})`).join('\n');
     const addr = [ord.customer?.address, ord.customer?.city, ord.customer?.country].filter(Boolean).join(', ');
-    const msg = [
+    const lines = [
+      ord.orderType === 'reseller' ? `[RESELLER ORDER]` : null,
       `Assalam-o-Alaikum *Mahdi Flourish Collection*!`,
       `I would like to confirm my order:`,
       `*Order #:* ${ord.ref}`,
@@ -63,7 +64,8 @@ window.DSViewHooks.checkout = function () {
       `*Payment:* ${ord.paymentLabel}`,
       `*Items:*\n${itemsText}`,
       `*Total:* ${ord.totalFormatted}`
-    ].join('\n');
+    ].filter(Boolean);
+    const msg = lines.join('\n');
     return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
   }
 
@@ -80,7 +82,10 @@ window.DSViewHooks.checkout = function () {
       root.innerHTML = `
         <div class="panel-box mfc-confirmed-card">
           <div style="color:var(--color-success);margin-bottom:12px;">${window.DSIcons.get('check-circle', 46)}</div>
-          <span class="badge badge-gold">Order Number: ${esc(o.ref)}</span>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-gold">Order Number: ${esc(o.ref)}</span>
+            ${o.orderType === 'reseller' ? `<span class="mfc-hdr-reseller-pill is-inline">Reseller Order</span>` : ''}
+          </div>
           <h2 style="font-size:2.35rem;margin:14px 0 8px;">Order Confirmed</h2>
           <p style="margin-bottom:18px;color:var(--color-charcoal-muted);">
             Thank you${o.customer?.name ? `, <strong>${esc(o.customer.name)}</strong>` : ''}! Your order total is <strong>${esc(o.totalFormatted)}</strong> via <strong>${esc(o.paymentLabel)}</strong>.
@@ -109,9 +114,10 @@ window.DSViewHooks.checkout = function () {
     const summaryHTML = `
       <aside class="panel-box" style="height:fit-content;">
         <h3 style="font-size:1.5rem;margin-bottom:14px;">Order Summary</h3>
+        ${sum.isResellerOrder ? `<div class="mfc-reseller-banner"><strong>Verified Reseller Rates Applied</strong>${sum.resellerSavingsPKR > 0 ? `<span class="tabular">Total Savings: ${esc(Cur.formatPKR(sum.resellerSavingsPKR))}</span>` : ''}</div>` : ''}
         ${sum.items.map((i) => `
           <div style="display:flex;justify-content:space-between;gap:10px;font-size:0.84rem;padding:8px 0;border-bottom:1px solid var(--color-line);">
-            <span>${esc(i.customBox ? i.name : i.product.name)} × ${i.qty}${i.restricted ? ' <strong style="color:var(--color-danger);">(Restricted)</strong>' : ''}</span>
+            <span>${esc(i.customBox ? i.name : i.product.name)} × ${i.qty}${i.isResellerPriced ? ' <span class="mfc-order-type-pill is-reseller">RESELLER</span>' : ''}${i.restricted ? ' <strong style="color:var(--color-danger);">(Restricted)</strong>' : ''}</span>
             <strong class="tabular">${esc(Cur.formatAmount(i.lineDisplay))}</strong>
           </div>`).join('')}
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
@@ -219,7 +225,7 @@ window.DSViewHooks.checkout = function () {
         variantId: i.variantId || null,
         unitDisplay: i.unitDisplay || 0,
         lineDisplay: i.lineDisplay || 0,
-        unitPKR: i.customBox ? Number(i.pricePKR || 0) : Number(i.variant?.prices?.PKR || 0),
+        unitPKR: Number(i.unitPKR ?? (i.customBox ? i.pricePKR : i.variant?.prices?.PKR) ?? 0),
         linePKR: Number(i.linePKR || 0)
       }));
 
@@ -256,6 +262,7 @@ window.DSViewHooks.checkout = function () {
 
       const localOrd = Store.placeOrder({
         ref: orderNumber,
+        orderType: sum.isResellerOrder ? 'reseller' : 'retail',
         customer: formData,
         items: cartItems,
         currency: Store.state.currency,

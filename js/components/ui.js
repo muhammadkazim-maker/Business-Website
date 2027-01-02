@@ -50,10 +50,34 @@ window.DSUI = (function () {
       : renderCategoryPlaceholder(p);
     const pdpHref = `#/product/${esc(p.slug || p.id)}`;
 
+    const isApprovedRes = Boolean(window.MFCBackend?.isApprovedReseller?.());
+    const rpEntry = isApprovedRes ? window.MFCBackend?.getResellerEntry?.(p.id) : null;
+    const hasResellerBox = Boolean(rpEntry && Number(rpEntry.reseller_price) > 0);
+    const rpPricePKR = hasResellerBox ? Number(rpEntry.reseller_price) : 0;
+    const rpSavePKR = hasResellerBox && basePKR > rpPricePKR ? Math.round(basePKR - rpPricePKR) : 0;
+
+    const priceHTML = hasResellerBox
+      ? `<div class="prod-price-block prod-price-block-reseller" data-nav="${pdpHref}">
+           <div class="prod-retail-muted tabular">Retail: ${esc(Cur().formatVariantPrice(v0))}</div>
+           <div class="prod-reseller-box">
+             <span class="prod-reseller-label">Reseller Price</span>
+             <div class="prod-reseller-row">
+               <strong class="prod-reseller-price tabular">${esc(Cur().formatPKR(rpPricePKR))}</strong>
+               ${rpSavePKR > 0 ? `<span class="prod-reseller-save tabular">Save ${esc(Cur().formatPKR(rpSavePKR))}</span>` : ''}
+             </div>
+           </div>
+         </div>`
+      : `<div class="prod-price-block" data-nav="${pdpHref}">
+           <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
+           <div class="prod-compare-row">
+             ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
+           </div>
+         </div>`;
+
     const isAdminMode = Boolean(window.MFCBackend?.isAdmin?.() && (document.body.classList.contains('is-admin-portal') || window.DSRouter?.parse?.().segments?.[0] === 'admin' || window.DSRouter?.parse?.().segments?.[0] === 'shop'));
     return `
       <div class="prod-reveal-wrap reveal">
-        <article class="prod-card${compact ? ' is-compact' : ''}" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
+        <article class="prod-card${compact ? ' is-compact' : ''}${hasResellerBox ? ' has-reseller-price' : ''}" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
           <div class="prod-media" data-nav="${pdpHref}" role="link" tabindex="0" aria-label="${esc(p.name)}">
             ${mediaHTML}
             <button type="button" class="prod-wish${wished ? ' active' : ''}" data-wish="${esc(p.id)}" aria-label="${esc(wished ? T('product.wishlisted') : T('product.wishlist'))}">
@@ -64,12 +88,7 @@ window.DSUI = (function () {
             <a href="${pdpHref}" class="prod-name-link">
               <h3 class="prod-name" title="${esc(p.name)}">${esc(p.name)}</h3>
             </a>
-            <div class="prod-price-block" data-nav="${pdpHref}">
-              <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
-              <div class="prod-compare-row">
-                ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
-              </div>
-            </div>
+            ${priceHTML}
             <div class="prod-actions">
               <button type="button" class="prod-btn prod-btn-cart" data-card-add="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Cart'}</button>
               <button type="button" class="prod-btn prod-btn-buy" data-buy-now="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Buy Now'}</button>
@@ -120,6 +139,7 @@ window.DSUI = (function () {
                 ${I().get('user', 17)}
                 <span class="header-account-label">${isSignedIn ? 'My Profile' : 'Sign In'}</span>
               </a>
+              ${window.MFCBackend?.isApprovedReseller?.() ? `<span class="mfc-hdr-reseller-pill" title="Approved Wholesale Reseller">Verified Reseller</span>` : ''}
               <button type="button" class="icon-action mobile-only" id="openMobileMenuBtn" aria-label="Menu">${I().get('menu', 20)}</button>
             </div>
           </div>
@@ -227,6 +247,7 @@ window.DSUI = (function () {
 
     foot.style.display = 'flex';
     body.innerHTML = `
+      ${sum.isResellerOrder ? `<div class="mfc-reseller-banner"><strong>Verified Reseller Rates Applied</strong>${sum.resellerSavingsPKR > 0 ? `<span class="tabular">Total Savings: ${esc(Cur().formatPKR(sum.resellerSavingsPKR))}</span>` : ''}</div>` : ''}
       ${sum.hasRestricted ? `<div class="notice warn" style="margin-bottom:14px;"><strong>Shipping restriction:</strong> ${sum.restrictedItems.length} item(s) cannot ship to ${esc(sum.countryObj.name)}.</div>` : ''}
       ${sum.items.map((item) => {
         if (item.customBox) {

@@ -22,10 +22,13 @@ window.MFCBackend = (function () {
   let currentUser = null;
   let currentProfile = null;
   let remoteProducts = null;
+  let resellerPriceMap = new Map();
   let categoryOrder = [...DEFAULT_CAT_ORDER];
   let catalogVersion = 1;
   let authInitialized = false;
   let catalogPromise = null;
+  let resellerPromise = null;
+  const RESELLER_CACHE_PREFIX = 'mfc_rp_cache_v1_';
   const authListeners = new Set();
 
   function getClient() {
@@ -312,6 +315,98 @@ window.MFCBackend = (function () {
     return p;
   }
 
+  function isApprovedReseller() {
+    return Boolean(currentUser && currentProfile?.role === 'reseller' && currentProfile?.reseller_status === 'approved');
+  }
+
+  function clearResellerPrices() {
+    resellerPriceMap.clear();
+    resellerPromise = null;
+    try {
+      const ss = window.sessionStorage;
+      if (!ss) return;
+      const toRm = [];
+      for (let i = 0; i < ss.length; i++) {
+        const k = ss.key(i);
+        if (k && k.startsWith(RESELLER_CACHE_PREFIX)) toRm.push(k);
+      }
+      toRm.forEach((k) => ss.removeItem(k));
+    } catch (_) {}
+  }
+
+  function resellerCacheKey() {
+    return `${RESELLER_CACHE_PREFIX}${currentUser?.id || 'anon'}_v${catalogVersion}`;
+  }
+
+  async function fetchResellerPricesZeroEgress(forceRefresh = false) {
+    // STRICT SECURITY: Never query reseller prices for guests, normal customers, or pending/rejected resellers
+    if (!isApprovedReseller() && !isAdmin()) {
+      clearResellerPrices();
+      return resellerPriceMap;
+    }
+    if (resellerPromise && !forceRefresh) return resellerPromise;
+    resellerPromise = (async () => {
+      const sb = getClient();
+      if (!sb) return resellerPriceMap;
+      const cacheKey = resellerCacheKey();
+      if (!forceRefresh) {
+        try {
+          const raw = window.sessionStorage?.getItem(cacheKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              resellerPriceMap = new Map(Object.entries(parsed));
+              return resellerPriceMap;
+            }
+          }
+        } catch (_) {}
+      }
+      try {
+        const { data, error } = await sb
+          .from('product_reseller_prices')
+          .select('product_id, reseller_price, min_qty');
+        if (error || !Array.isArray(data)) {
+          return resellerPriceMap;
+        }
+        const nextMap = new Map();
+        const plain = {};
+        data.forEach((row) => {
+          if (!row?.product_id) return;
+          const rp = Number(row.reseller_price || 0);
+          const mq = Math.max(1, Math.round(Number(row.min_qty || 1)));
+          if (rp > 0) {
+            const entry = { reseller_price: rp, min_qty: mq };
+            nextMap.set(String(row.product_id), entry);
+            plain[String(row.product_id)] = entry;
+          }
+        });
+        resellerPriceMap = nextMap;
+        try { window.sessionStorage?.setItem(cacheKey, JSON.stringify(plain)); } catch (_) {}
+      } catch (_) {}
+      finally { resellerPromise = null; }
+      return resellerPriceMap;
+    })();
+    return resellerPromise;
+  }
+
+  function getResellerEntry(productId) {
+    if (!productId || (!isApprovedReseller() && !isAdmin())) return null;
+    const entry = resellerPriceMap.get(String(productId));
+    if (!entry || !(Number(entry.reseller_price) > 0)) return null;
+    return entry;
+  }
+
+  function getEffectivePrice(product, variant = null) {
+    const retailRaw = Number(variant?.prices?.PKR ?? product?.variants?.[0]?.prices?.PKR ?? product?.retail_price ?? 0);
+    const retailPKR = Number.isFinite(retailRaw) && retailRaw >= 0 ? retailRaw : 0;
+    if (isApprovedReseller() && product?.id) {
+      const entry = resellerPriceMap.get(String(product.id));
+      const rp = Number(entry?.reseller_price || 0);
+      if (Number.isFinite(rp) && rp > 0) return rp;
+    }
+    return retailPKR;
+  }
+
   async function initAuth() {
     const sb = getClient();
     if (!sb || authInitialized) return { user: currentUser, profile: currentProfile };
@@ -319,8 +414,14 @@ window.MFCBackend = (function () {
     try {
       const { data } = await sb.auth.getSession();
       currentUser = data?.session?.user || null;
-      if (currentUser?.id) await fetchProfile(currentUser.id);
-      else currentProfile = null;
+      if (currentUser?.id) {
+        await fetchProfile(currentUser.id);
+        if (isApprovedReseller() || isAdmin()) await fetchResellerPricesZeroEgress();
+        else clearResellerPrices();
+      } else {
+        currentProfile = null;
+        clearResellerPrices();
+      }
       syncStoreUser();
       emitAuth();
 
@@ -330,10 +431,13 @@ window.MFCBackend = (function () {
         currentUser = nextUser;
         if (!currentUser) {
           currentProfile = null;
+          clearResellerPrices();
           syncStoreUser();
           emitAuth();
         } else if (changedId || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
           await fetchProfile(currentUser.id);
+          if (isApprovedReseller() || isAdmin()) await fetchResellerPricesZeroEgress();
+          else clearResellerPrices();
           emitAuth();
         }
       });
@@ -356,7 +460,11 @@ window.MFCBackend = (function () {
     });
     if (error) return { ok: false, error: error.message || 'Unable to sign in.' };
     currentUser = data?.user || null;
-    if (currentUser?.id) await fetchProfile(currentUser.id);
+    if (currentUser?.id) {
+      await fetchProfile(currentUser.id);
+      if (isApprovedReseller() || isAdmin()) await fetchResellerPricesZeroEgress();
+      else clearResellerPrices();
+    }
     emitAuth();
     return { ok: true, user: currentUser, profile: currentProfile };
   }
@@ -413,6 +521,7 @@ window.MFCBackend = (function () {
     }
     currentUser = null;
     currentProfile = null;
+    clearResellerPrices();
     syncStoreUser();
     emitAuth();
     return { ok: true };
@@ -586,17 +695,17 @@ window.MFCBackend = (function () {
     try {
       const { data, error } = await sb
         .from('product_reseller_prices')
-        .select('product_id, reseller_price')
+        .select('product_id, reseller_price, min_qty')
         .eq('product_id', productId)
         .single();
       if (error || !data) return null;
-      return Number(data.reseller_price || 0);
+      return { reseller_price: Number(data.reseller_price || 0), min_qty: Math.max(1, Number(data.min_qty || 1)) };
     } catch (_) {
       return null;
     }
   }
 
-  async function saveProduct(prod, resellerPricePKR = null) {
+  async function saveProduct(prod, resellerPricePKR = null, resellerMinQty = 1) {
     const sb = getClient();
     if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
     const rawGallery = Array.isArray(prod.gallery_images)
@@ -636,15 +745,18 @@ window.MFCBackend = (function () {
       }
 
       if (resellerPricePKR !== null && resellerPricePKR !== '' && Number(resellerPricePKR) >= 0) {
+        const minQtySafe = Math.max(1, Math.round(Number(resellerMinQty || 1)));
         const { error: rpErr } = await sb
           .from('product_reseller_prices')
-          .upsert({ product_id: savedId, reseller_price: Number(resellerPricePKR) }, { onConflict: 'product_id' });
+          .upsert({ product_id: savedId, reseller_price: Number(resellerPricePKR), min_qty: minQtySafe }, { onConflict: 'product_id' });
         if (rpErr) console.warn('Reseller price upsert note:', rpErr.message);
+        else clearResellerPrices();
       }
 
       await bumpCatalogVersion();
       clearCatalogCache();
       await fetchCatalogZeroEgress(true);
+      if (isAdmin()) await fetchResellerPricesZeroEgress(true);
       return { ok: true, id: savedId };
     } catch (err) {
       return { ok: false, error: err?.message || 'Error saving product.' };
@@ -790,6 +902,11 @@ window.MFCBackend = (function () {
     get user() { return currentUser; },
     get profile() { return currentProfile; },
     isAdmin,
+    isApprovedReseller,
+    fetchResellerPricesZeroEgress,
+    clearResellerPrices,
+    getResellerEntry,
+    getEffectivePrice,
     getRoleInfo,
     signIn,
     signUpCustomer,

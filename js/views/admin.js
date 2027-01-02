@@ -151,6 +151,10 @@ window.MFCAdmin = (function () {
             <input id="admReseller" class="input tabular" type="number" min="0" step="1" placeholder="Optional" />
           </div>
           <div class="field">
+            <label for="admResellerMinQty">Min Qty</label>
+            <input id="admResellerMinQty" class="input tabular" type="number" min="1" step="1" placeholder="1" value="1" />
+          </div>
+          <div class="field">
             <label for="admStock">Stock *</label>
             <input id="admStock" class="input tabular" type="number" min="0" step="1" required value="${existing ? Number(existing.stock ?? v0?.stock ?? 10) : 10}" />
           </div>
@@ -190,7 +194,11 @@ window.MFCAdmin = (function () {
     if (isRemote && existing?.id) {
       B().fetchProductResellerPrice(existing.id).then((rp) => {
         const el = document.getElementById('admReseller');
-        if (el && rp !== null) el.value = String(rp);
+        const mqEl = document.getElementById('admResellerMinQty');
+        if (rp && typeof rp === 'object') {
+          if (el && Number(rp.reseller_price) > 0) el.value = String(rp.reseller_price);
+          if (mqEl && Number(rp.min_qty) >= 1) mqEl.value = String(rp.min_qty);
+        }
       });
     }
 
@@ -237,6 +245,7 @@ window.MFCAdmin = (function () {
       saveBtn.textContent = 'Saving...';
 
       const rpRaw = document.getElementById('admReseller')?.value;
+      const mqRaw = document.getElementById('admResellerMinQty')?.value;
       const res = await B().saveProduct({
         id: existing?.id || null,
         isExistingRemote: isRemote,
@@ -252,7 +261,7 @@ window.MFCAdmin = (function () {
         stock: Number(document.getElementById('admStock').value || 0),
         is_active: Boolean(document.getElementById('admActive')?.checked),
         is_featured: Boolean(document.getElementById('admFeatured')?.checked)
-      }, rpRaw !== '' ? Number(rpRaw) : null);
+      }, rpRaw !== '' ? Number(rpRaw) : null, mqRaw !== '' ? Math.max(1, Number(mqRaw)) : 1);
 
       saveBtn.disabled = false;
       saveBtn.textContent = existing ? 'Save Changes' : 'Create Product';

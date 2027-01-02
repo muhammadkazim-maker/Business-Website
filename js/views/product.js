@@ -21,6 +21,15 @@ window.DSViews.product = function (route) {
   const restricted = Array.isArray(p.restrictedCountries) && p.restrictedCountries.includes(s.country);
   const wished = s.wishlist.includes(p.id);
   const v0 = p.variants[0];
+  const isApprovedRes = Boolean(window.MFCBackend?.isApprovedReseller?.());
+  const rpEntry = isApprovedRes ? window.MFCBackend?.getResellerEntry?.(p.id) : null;
+  const hasResellerBox = Boolean(rpEntry && Number(rpEntry.reseller_price) > 0);
+  const rpPricePKR = hasResellerBox ? Number(rpEntry.reseller_price) : 0;
+  const rpMinQty = hasResellerBox ? Math.max(1, Number(rpEntry.min_qty || 1)) : 1;
+  const v0RetailPKR = Number(v0.prices?.PKR || 0);
+  const v0EffectivePKR = window.MFCBackend?.getEffectivePrice ? window.MFCBackend.getEffectivePrice(p, v0) : v0RetailPKR;
+  const v0SavePKR = hasResellerBox && v0RetailPKR > rpPricePKR ? Math.round(v0RetailPKR - rpPricePKR) : 0;
+  const v0PriceText = hasResellerBox ? Cur.formatPKR(v0EffectivePKR) : Cur.formatVariantPrice(v0);
   const rawGallery = Array.isArray(p.gallery) && p.gallery.length
     ? p.gallery
     : (Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : (p.image ? [p.image] : []));
@@ -61,10 +70,24 @@ window.DSViews.product = function (route) {
           </div>
 
           <div style="display:flex;align-items:baseline;gap:12px;">
-            <strong id="pdpPrice" class="tabular" style="font-size:1.7rem;color:var(--color-emerald);">${esc(Cur.formatVariantPrice(v0))}</strong>
+            <strong id="pdpPrice" class="tabular" style="font-size:1.7rem;color:var(--color-emerald);">${esc(v0PriceText)}</strong>
             <span id="pdpCompare" class="prod-compare tabular">${v0.comparePKR ? esc(Cur.formatPKR(v0.comparePKR)) : ''}</span>
             <span id="pdpSku" style="font-size:0.74rem;color:var(--color-muted);margin-inline-start:auto;">SKU: ${esc(v0.sku || '')}</span>
           </div>
+
+          ${hasResellerBox ? `
+            <div class="pdp-reseller-box" id="pdpResellerBox">
+              <div class="pdp-reseller-head">
+                <span class="prod-reseller-label">Reseller Price</span>
+                <span class="mfc-hdr-reseller-pill is-inline">Verified Reseller</span>
+              </div>
+              <div class="pdp-reseller-values">
+                <strong class="pdp-reseller-price tabular" id="pdpResellerPrice">${esc(Cur.formatPKR(rpPricePKR))}</strong>
+                <span class="pdp-reseller-retail tabular" id="pdpResellerRetail">Retail Price: <s>${esc(Cur.formatPKR(v0RetailPKR))}</s></span>
+                ${v0SavePKR > 0 ? `<span class="prod-reseller-save tabular" id="pdpResellerSave">Save ${esc(Cur.formatPKR(v0SavePKR))}</span>` : `<span class="prod-reseller-save tabular" id="pdpResellerSave" hidden></span>`}
+              </div>
+              ${rpMinQty > 1 ? `<div class="pdp-reseller-minqty">Minimum Wholesale Quantity: <strong>${rpMinQty}</strong> units</div>` : ''}
+            </div>` : ''}
 
           ${restricted ? `<div class="notice warn">${I.get('alert', 16)} <strong>${esc(T('product.restrictedNote'))} (${esc(ctry.name)}).</strong></div>` : ''}
 
@@ -150,7 +173,7 @@ window.DSViews.product = function (route) {
     </div>
 
     <div class="sticky-buy-bar">
-      <div><div style="font-size:0.7rem;color:var(--color-muted);">${esc(p.name)}</div><strong class="tabular" id="stickyPrice">${esc(Cur.formatVariantPrice(v0))}</strong></div>
+      <div><div style="font-size:0.7rem;color:var(--color-muted);">${esc(p.name)}</div><strong class="tabular" id="stickyPrice">${esc(v0PriceText)}</strong></div>
       <button type="button" class="btn btn-primary btn-sm" id="stickyAddBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.addToCart'))}</button>
     </div>`;
 };
@@ -216,8 +239,24 @@ window.DSViewHooks.product = function (route) {
     const stickyEl = document.getElementById('stickyPrice');
     const cmpEl = document.getElementById('pdpCompare');
     const skuEl = document.getElementById('pdpSku');
-    if (priceEl) priceEl.textContent = Cur.formatVariantPrice(activeVar);
-    if (stickyEl) stickyEl.textContent = Cur.formatVariantPrice(activeVar);
+    const isApprovedRes = Boolean(window.MFCBackend?.isApprovedReseller?.());
+    const rpEntry = isApprovedRes ? window.MFCBackend?.getResellerEntry?.(p.id) : null;
+    const hasRes = Boolean(rpEntry && Number(rpEntry.reseller_price) > 0);
+    const effPKR = window.MFCBackend?.getEffectivePrice ? window.MFCBackend.getEffectivePrice(p, activeVar) : Number(activeVar.prices?.PKR || 0);
+    const effText = hasRes ? Cur.formatPKR(effPKR) : Cur.formatVariantPrice(activeVar);
+    if (priceEl) priceEl.textContent = effText;
+    if (stickyEl) stickyEl.textContent = effText;
+    if (hasRes) {
+      const rRet = Number(activeVar.prices?.PKR || 0);
+      const rSave = rRet > Number(rpEntry.reseller_price) ? Math.round(rRet - Number(rpEntry.reseller_price)) : 0;
+      const retEl = document.getElementById('pdpResellerRetail');
+      const saveEl = document.getElementById('pdpResellerSave');
+      if (retEl) retEl.innerHTML = `Retail Price: <s>${window.DSUI.esc(Cur.formatPKR(rRet))}</s>`;
+      if (saveEl) {
+        if (rSave > 0) { saveEl.textContent = `Save ${Cur.formatPKR(rSave)}`; saveEl.hidden = false; }
+        else { saveEl.textContent = ''; saveEl.hidden = true; }
+      }
+    }
     if (cmpEl) cmpEl.textContent = activeVar.comparePKR ? Cur.formatPKR(activeVar.comparePKR) : '';
     if (skuEl) skuEl.textContent = `SKU: ${activeVar.sku || ''}`;
     const badge = document.getElementById('pdpStockBadge');

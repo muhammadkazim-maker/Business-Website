@@ -96,6 +96,9 @@
     const countryObj = countries[state.country] || countries.PK || { code: 'PK', name: 'Pakistan', shippingPKR: 350, freeOverPKR: 10000, taxRate: 0, codEnabled: true, dialCode: '+92', etaDays: '2–4 business days', regionLabel: 'Province', postalLabel: 'Postal Code', dutyNotice: '' };
     const curCode = state.currency || 'PKR';
 
+    const B = window.MFCBackend;
+    const isResellerOrder = Boolean(B?.isApprovedReseller?.());
+
     const items = state.cart
       .map((entry) => {
         if (!entry) return null;
@@ -104,24 +107,34 @@
           return {
             ...entry,
             unitDisplay: unit,
+            unitPKR: Number(entry.pricePKR || 0),
             lineDisplay: Number((unit * (entry.qty || 1)).toFixed(curCode === 'PKR' ? 0 : 2)),
             linePKR: (entry.pricePKR || 0) * (entry.qty || 1),
+            isResellerPriced: false,
+            savingsPKR: 0,
             restricted: false
           };
         }
         const product = getProductById(entry.productId);
         if (!product || !Array.isArray(product.variants) || !product.variants.length) return null;
         const variant = product.variants.find((v) => v.id === entry.variantId) || product.variants[0];
-        const unit = I.getVariantPrice(variant);
-        const unitPKR = Number(variant?.prices?.PKR || 0);
+        const retailPKR = Number(variant?.prices?.PKR || 0);
+        const effectivePKR = B?.getEffectivePrice ? B.getEffectivePrice(product, variant) : retailPKR;
+        const isResellerPriced = isResellerOrder && effectivePKR > 0 && effectivePKR !== retailPKR;
+        const unit = isResellerPriced ? I.convertFromPKR(effectivePKR, curCode) : I.getVariantPrice(variant);
+        const unitPKR = isResellerPriced ? effectivePKR : retailPKR;
+        const savingsPKR = isResellerPriced && retailPKR > effectivePKR ? (retailPKR - effectivePKR) * (entry.qty || 1) : 0;
         const restricted = Array.isArray(product.restrictedCountries) && product.restrictedCountries.includes(state.country);
         return {
           ...entry,
           product,
           variant,
           unitDisplay: unit,
+          unitPKR,
           lineDisplay: Number((unit * (entry.qty || 1)).toFixed(curCode === 'PKR' ? 0 : 2)),
           linePKR: unitPKR * (entry.qty || 1),
+          isResellerPriced,
+          savingsPKR,
           restricted
         };
       })
@@ -130,6 +143,7 @@
     const count = items.reduce((s, i) => s + (i.qty || 0), 0);
     const subtotalPKR = items.reduce((s, i) => s + (i.linePKR || 0), 0);
     const subtotalDisplay = items.reduce((s, i) => s + (i.lineDisplay || 0), 0);
+    const resellerSavingsPKR = items.reduce((s, i) => s + (i.savingsPKR || 0), 0);
 
     let discountPKR = 0;
     let couponError = null;
@@ -154,7 +168,8 @@
     return {
       items, count, subtotalPKR, subtotalDisplay, discountPKR, discountDisplay, couponError,
       shippingPKR, shippingDisplay, taxPKR, taxDisplay, totalDisplay, freeShipping,
-      countryObj, restrictedItems, hasRestricted: restrictedItems.length > 0
+      countryObj, restrictedItems, hasRestricted: restrictedItems.length > 0,
+      isResellerOrder, resellerSavingsPKR
     };
   }
 
