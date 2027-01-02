@@ -50,6 +50,7 @@ window.DSUI = (function () {
       : renderCategoryPlaceholder(p);
     const pdpHref = `#/product/${esc(p.slug || p.id)}`;
 
+    const isAdminMode = Boolean(window.MFCBackend?.isAdmin?.() && (document.body.classList.contains('is-admin-portal') || window.DSRouter?.parse?.().segments?.[0] === 'admin' || window.DSRouter?.parse?.().segments?.[0] === 'shop'));
     return `
       <div class="prod-reveal-wrap reveal">
         <article class="prod-card${compact ? ' is-compact' : ''}" data-prod="${esc(p.id)}" data-card-cat="${esc(cat.id)}">
@@ -73,6 +74,11 @@ window.DSUI = (function () {
               <button type="button" class="prod-btn prod-btn-cart" data-card-add="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Add to Cart'}</button>
               <button type="button" class="prod-btn prod-btn-buy" data-buy-now="${esc(p.id)}" data-var="${esc(v0.id)}" ${out ? 'disabled' : ''}>${out ? 'Sold Out' : 'Buy Now'}</button>
             </div>
+            ${isAdminMode ? `
+              <div class="prod-admin-bar">
+                <button type="button" class="prod-admin-btn edit" data-admin-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${I().get('edit', 11)} Edit</button>
+                <button type="button" class="prod-admin-btn del" data-admin-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">${I().get('trash', 11)} Delete</button>
+              </div>` : ''}
           </div>
         </article>
       </div>`;
@@ -84,7 +90,8 @@ window.DSUI = (function () {
     const summary = Store().getCartSummary();
     const seg0 = route?.segments?.[0] || '';
     const seg1 = route?.segments?.[1] || '';
-    const navItems = window.DSConfig.navItems || [];
+    const navItems = window.MFCBackend?.getOrderedNavItems?.() || window.DSConfig.navItems || [];
+    const isSignedIn = Boolean(window.MFCBackend?.user);
 
     return `
       <header class="mfc-header-wrap" id="siteHeader">
@@ -103,17 +110,16 @@ window.DSUI = (function () {
               </nav>
             </div>
 
-            <div class="header-utils">
-              <a href="#/account?tab=wishlist" class="icon-action desktop-only" aria-label="${esc(T('nav.wishlist'))}">
-                ${I().get('heart', 18)}
-                ${s.wishlist.length ? `<span class="icon-badge">${s.wishlist.length}</span>` : ''}
-              </a>
-              <a href="#/account" class="icon-action desktop-only" aria-label="${esc(T('nav.account'))}">${I().get('user', 18)}</a>
+            <div class="header-utils header-utils-two">
               <button type="button" class="icon-action header-cart-btn" id="openCartBtn" aria-label="My Cart">
-                ${I().get('bag', 18)}
+                ${I().get('bag', 17)}
                 <span class="my-cart-label">My Cart</span>
                 <span class="icon-badge header-cart-badge" id="hdrCartBadge">${summary.count}</span>
               </button>
+              <a href="${isSignedIn ? '#/account' : '#/account?tab=signin'}" class="icon-action header-account-btn" aria-label="${isSignedIn ? 'My Profile' : 'Sign In'}">
+                ${I().get('user', 17)}
+                <span class="header-account-label">${isSignedIn ? 'My Profile' : 'Sign In'}</span>
+              </a>
               <button type="button" class="icon-action mobile-only" id="openMobileMenuBtn" aria-label="Menu">${I().get('menu', 20)}</button>
             </div>
           </div>

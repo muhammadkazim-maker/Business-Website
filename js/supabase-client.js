@@ -1,10 +1,9 @@
 /* ==========================================================================
    Mahdi Flourish Collection (MFC) — Zero-Egress Supabase & Cloudinary Layer
-   - NO Realtime WebSockets (supabase.channel)
-   - NO setInterval polling loops
-   - NO Base64 images in database
-   - Version-checked catalog caching via localStorage ('mfc_catalog_cache_v1')
-   - Graceful fallback to local js/data/products.js if empty or unavailable
+   - Persistent auto-login (persistSession, autoRefreshToken, detectSessionInUrl)
+   - Exposes window.mfcSupabase (singleton client) & window.MFCBackend
+   - NO Realtime WebSockets, NO setInterval polling, NO Base64 in database
+   - Single catalog_meta fetch (version + category_order) cached in localStorage
    ========================================================================== */
 
 window.MFCBackend = (function () {
@@ -14,14 +13,17 @@ window.MFCBackend = (function () {
   const CLOUDINARY_CLOUD_NAME = 'xtwi2lcf';
   const CLOUDINARY_UPLOAD_PRESET = 'mfc_products';
   const CATALOG_CACHE_KEY = 'mfc_catalog_cache_v1';
+  const DEFAULT_CAT_ORDER = ['hijab', 'books', 'cosmetics', 'perfumes', 'food-items', 'dresses', 'tabarrukat', 'bags', 'banners'];
 
-  const PROFILE_COLS = 'id, email, full_name, phone, city, business_name, role, reseller_status';
-  const PRODUCT_COLS = 'id, category, brand, title, subtitle, description, image_url, retail_price, compare_price, stock, is_featured';
+  const PROFILE_COLS = 'id, email, full_name, phone, city, business_name, role, reseller_status, created_at';
+  const PRODUCT_COLS = 'id, category, brand, title, subtitle, description, image_url, gallery_images, retail_price, compare_price, stock, is_active, is_featured';
 
   let client = null;
   let currentUser = null;
   let currentProfile = null;
   let remoteProducts = null;
+  let categoryOrder = [...DEFAULT_CAT_ORDER];
+  let catalogVersion = 1;
   let authInitialized = false;
   let catalogPromise = null;
   const authListeners = new Set();
@@ -38,11 +40,25 @@ window.MFCBackend = (function () {
           storageKey: 'mfc_sb_auth_v1'
         }
       });
+      window.mfcSupabase = client;
     } catch (err) {
       console.warn('MFCBackend init skipped:', err?.message || err);
       client = null;
     }
     return client;
+  }
+
+  function sanitizeOrder(arr) {
+    const validSet = new Set(DEFAULT_CAT_ORDER);
+    const out = [];
+    if (Array.isArray(arr)) {
+      arr.forEach((slug) => {
+        const s = String(slug || '').trim();
+        if (validSet.has(s) && !out.includes(s)) out.push(s);
+      });
+    }
+    DEFAULT_CAT_ORDER.forEach((slug) => { if (!out.includes(slug)) out.push(slug); });
+    return out;
   }
 
   function optimizeCloudinaryUrl(url, width = 500) {
@@ -51,7 +67,6 @@ window.MFCBackend = (function () {
     if (!trimmed.includes('res.cloudinary.com') || !trimmed.includes('/image/upload/')) return trimmed;
     const afterUpload = trimmed.split('/image/upload/')[1] || '';
     const firstSeg = afterUpload.split('/')[0] || '';
-    // Skip if already transformed (contains typical Cloudinary transform keys)
     if (/(^|,)(f_|q_|w_|h_|c_|dpr_|ar_)/.test(firstSeg)) return trimmed;
     const safeW = Math.max(120, Math.min(1600, Math.round(Number(width) || 500)));
     return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${safeW},c_limit/`);
@@ -62,20 +77,47 @@ window.MFCBackend = (function () {
       const raw = window.localStorage?.getItem(CATALOG_CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.products)) return null;
-      return parsed;
+      return parsed && typeof parsed === 'object' ? parsed : null;
     } catch (_) {
       return null;
     }
   }
 
-  function writeCatalogCache(version, products) {
+  function writeCatalogCache(version, order, products) {
     try {
       window.localStorage?.setItem(
         CATALOG_CACHE_KEY,
-        JSON.stringify({ version, products, cachedAt: Date.now() })
+        JSON.stringify({
+          version,
+          category_order: sanitizeOrder(order),
+          products: Array.isArray(products) ? products : [],
+          cachedAt: Date.now()
+        })
       );
     } catch (_) {}
+  }
+
+  function clearCatalogCache() {
+    try { window.localStorage?.removeItem(CATALOG_CACHE_KEY); } catch (_) {}
+  }
+
+  // Hydrate cached category order immediately (zero flicker before network check)
+  (function hydrateOrder() {
+    const c = readCatalogCache();
+    if (c?.category_order) categoryOrder = sanitizeOrder(c.category_order);
+    if (typeof c?.version === 'number') catalogVersion = c.version;
+    if (Array.isArray(c?.products) && c.products.length > 0) remoteProducts = c.products;
+  })();
+
+  function normalizeGallery(row) {
+    const raw = [];
+    if (row.image_url) raw.push(String(row.image_url).trim());
+    if (Array.isArray(row.gallery_images)) {
+      row.gallery_images.forEach((u) => {
+        if (typeof u === 'string' && u.trim() && !raw.includes(u.trim())) raw.push(u.trim());
+      });
+    }
+    return raw.map((u) => optimizeCloudinaryUrl(u, 800));
   }
 
   function normalizeProductRow(row) {
@@ -88,19 +130,30 @@ window.MFCBackend = (function () {
     const aed = Number((retailPKR * (rates.AED?.rateFromPKR || 0.0132)).toFixed(2));
     const gbp = Number((retailPKR * (rates.GBP?.rateFromPKR || 0.0028)).toFixed(2));
     const title = String(row.title || 'MFC Product').trim();
-    const slug = String(row.id);
-    const image = optimizeCloudinaryUrl(row.image_url || '', 500);
+    const gallery = normalizeGallery(row);
+    const rawGallery = [];
+    if (row.image_url) rawGallery.push(String(row.image_url).trim());
+    if (Array.isArray(row.gallery_images)) {
+      row.gallery_images.forEach((u) => {
+        if (typeof u === 'string' && u.trim() && !rawGallery.includes(u.trim())) rawGallery.push(u.trim());
+      });
+    }
+    const image = gallery.length ? optimizeCloudinaryUrl(rawGallery[0] || gallery[0], 500) : '';
     const catObj = (window.DSConfig?.categories || []).find((c) => c.id === row.category);
     return {
       id: String(row.id),
-      slug,
+      slug: String(row.id),
       category: String(row.category || 'hijab'),
       brand: String(row.brand || 'Mahdi Flourish'),
       name: title,
-      subtitle: String(row.subtitle || row.description || '').trim(),
+      subtitle: String(row.subtitle || '').trim(),
       description: String(row.description || '').trim(),
       image,
+      image_url: rawGallery[0] || '',
+      gallery,
+      gallery_images: rawGallery,
       isFeatured: Boolean(row.is_featured),
+      isActive: row.is_active !== false,
       isRemote: true,
       stock,
       placeholderIcon: catObj?.icon || 'sparkles',
@@ -118,8 +171,8 @@ window.MFCBackend = (function () {
     };
   }
 
-  async function fetchCatalogZeroEgress() {
-    if (catalogPromise) return catalogPromise;
+  async function fetchCatalogZeroEgress(forceRefresh = false) {
+    if (catalogPromise && !forceRefresh) return catalogPromise;
     catalogPromise = (async () => {
       const sb = getClient();
       const localFallback = () => (Array.isArray(window.DSProducts) ? window.DSProducts : []);
@@ -129,12 +182,11 @@ window.MFCBackend = (function () {
       try {
         const { data: meta, error: metaErr } = await sb
           .from('catalog_meta')
-          .select('version')
+          .select('version, category_order')
           .eq('id', 1)
           .single();
 
         if (metaErr || !meta) {
-          // Graceful fallback (e.g., table empty or RLS/GRANT not yet enabled)
           if (cache?.products?.length) {
             remoteProducts = cache.products;
             return remoteProducts;
@@ -143,9 +195,15 @@ window.MFCBackend = (function () {
           return localFallback();
         }
 
-        const liveVersion = meta.version;
-        if (cache && cache.version === liveVersion && cache.products.length > 0) {
+        const liveVersion = Number(meta.version || 1);
+        catalogVersion = liveVersion;
+        if (Array.isArray(meta.category_order) && meta.category_order.length) {
+          categoryOrder = sanitizeOrder(meta.category_order);
+        }
+
+        if (!forceRefresh && cache && cache.version === liveVersion && Array.isArray(cache.products) && cache.products.length > 0) {
           remoteProducts = cache.products;
+          writeCatalogCache(liveVersion, categoryOrder, remoteProducts);
           return remoteProducts;
         }
 
@@ -155,23 +213,23 @@ window.MFCBackend = (function () {
           .eq('is_active', true);
 
         if (prodErr || !Array.isArray(rows) || rows.length === 0) {
-          // Never leave the storefront empty before Admin adds products
           remoteProducts = null;
+          writeCatalogCache(liveVersion, categoryOrder, []);
           return localFallback();
         }
 
         const normalized = rows.map(normalizeProductRow).filter(Boolean);
         if (!normalized.length) {
           remoteProducts = null;
+          writeCatalogCache(liveVersion, categoryOrder, []);
           return localFallback();
         }
 
-        writeCatalogCache(liveVersion, normalized);
+        writeCatalogCache(liveVersion, categoryOrder, normalized);
         remoteProducts = normalized;
         return normalized;
       } catch (err) {
         console.warn('Catalog fallback to local data:', err?.message || err);
-        remoteProducts = null;
         return localFallback();
       } finally {
         catalogPromise = null;
@@ -182,6 +240,26 @@ window.MFCBackend = (function () {
 
   function getRemoteProducts() {
     return Array.isArray(remoteProducts) && remoteProducts.length > 0 ? remoteProducts : null;
+  }
+
+  function getCategoryOrder() {
+    return sanitizeOrder(categoryOrder);
+  }
+
+  function getOrderedCategories() {
+    const order = getCategoryOrder();
+    const cats = window.DSConfig?.categories || [];
+    const byId = new Map(cats.map((c) => [c.id, c]));
+    return order.map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  function getOrderedNavItems() {
+    const order = getCategoryOrder();
+    const items = window.DSConfig?.navItems || [];
+    const home = items.find((i) => i.match === '');
+    const rest = new Map(items.filter((i) => i.match !== '').map((i) => [i.match, i]));
+    const ordered = order.map((slug) => rest.get(slug)).filter(Boolean);
+    return home ? [home, ...ordered] : ordered;
   }
 
   function emitAuth() {
@@ -241,11 +319,8 @@ window.MFCBackend = (function () {
     try {
       const { data } = await sb.auth.getSession();
       currentUser = data?.session?.user || null;
-      if (currentUser?.id) {
-        await fetchProfile(currentUser.id);
-      } else {
-        currentProfile = null;
-      }
+      if (currentUser?.id) await fetchProfile(currentUser.id);
+      else currentProfile = null;
       syncStoreUser();
       emitAuth();
 
@@ -266,6 +341,10 @@ window.MFCBackend = (function () {
       console.warn('Auth restore skipped:', err?.message || err);
     }
     return { user: currentUser, profile: currentProfile };
+  }
+
+  function isAdmin() {
+    return Boolean(currentUser && currentProfile?.role === 'admin');
   }
 
   async function signIn(email, password) {
@@ -301,12 +380,7 @@ window.MFCBackend = (function () {
     currentUser = data?.session?.user || null;
     if (currentUser?.id) await fetchProfile(currentUser.id);
     emitAuth();
-    return {
-      ok: true,
-      needsConfirmation: !data?.session,
-      user: data?.user || null,
-      profile: currentProfile
-    };
+    return { ok: true, needsConfirmation: !data?.session, user: data?.user || null, profile: currentProfile };
   }
 
   async function signUpReseller({ full_name, business_name, email, password, phone, city }) {
@@ -329,12 +403,7 @@ window.MFCBackend = (function () {
     currentUser = data?.session?.user || null;
     if (currentUser?.id) await fetchProfile(currentUser.id);
     emitAuth();
-    return {
-      ok: true,
-      needsConfirmation: !data?.session,
-      user: data?.user || null,
-      profile: currentProfile
-    };
+    return { ok: true, needsConfirmation: !data?.session, user: data?.user || null, profile: currentProfile };
   }
 
   async function signOut() {
@@ -379,7 +448,6 @@ window.MFCBackend = (function () {
         .eq('user_id', currentUser.id)
         .order('created_at', { ascending: false })
         .range(from, from + size - 1);
-
       if (error) return { ok: false, orders: [], hasMore: false, error: error.message || 'Could not load orders.' };
       const list = Array.isArray(data) ? data : [];
       return { ok: true, orders: list, hasMore: list.length === size };
@@ -388,21 +456,18 @@ window.MFCBackend = (function () {
     }
   }
 
-  function generateOrderNumber() {
-    const d = new Date();
-    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    const rand = String(Math.floor(1000 + Math.random() * 9000));
-    return `MFC-${ymd}-${rand}`;
-  }
-
   function makeUuid() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID();
-    }
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
       const r = (Math.random() * 16) | 0;
       return (ch === 'x' ? r : ((r & 0x3) | 0x8)).toString(16);
     });
+  }
+
+  function generateOrderNumber() {
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    return `MFC-${ymd}-${String(Math.floor(1000 + Math.random() * 9000))}`;
   }
 
   async function createOrder({ order, items }) {
@@ -431,14 +496,8 @@ window.MFCBackend = (function () {
     };
 
     try {
-      // Zero-egress & guest-safe: omit .select() so anon INSERT never needs SELECT privilege
-      const { error: orderErr } = await sb
-        .from('orders')
-        .insert(orderPayload);
-
-      if (orderErr) {
-        return { ok: false, orderNumber, error: orderErr.message || 'Could not save order.' };
-      }
+      const { error: orderErr } = await sb.from('orders').insert(orderPayload);
+      if (orderErr) return { ok: false, orderNumber, error: orderErr.message || 'Could not save order.' };
 
       if (Array.isArray(items) && items.length > 0) {
         const itemRows = items.map((it) => ({
@@ -452,19 +511,236 @@ window.MFCBackend = (function () {
           line_total: Number(it.line_total || 0)
         }));
         const { error: itemsErr } = await sb.from('order_items').insert(itemRows);
-        if (itemsErr) {
-          return { ok: false, orderNumber, error: `Order created, but items failed: ${itemsErr.message}` };
-        }
+        if (itemsErr) return { ok: false, orderNumber, error: `Order created, but items failed: ${itemsErr.message}` };
       }
 
-      return {
-        ok: true,
-        order: { id: orderId, order_number: orderNumber, status: 'pending', total_amount: orderPayload.total_amount },
-        orderNumber
-      };
+      return { ok: true, order: { id: orderId, order_number: orderNumber, status: 'pending', total_amount: orderPayload.total_amount }, orderNumber };
     } catch (err) {
       return { ok: false, orderNumber, error: err?.message || 'Network error while saving order.' };
     }
+  }
+
+  /* ======================================================================
+     Cloudinary Direct Unsigned Multi-Image Upload (Zero Base64 in Supabase)
+     ====================================================================== */
+  async function uploadToCloudinary(file) {
+    if (!file) return { ok: false, error: 'No file selected.' };
+    const form = new FormData();
+    form.append('file', file);
+    form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    try {
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+        method: 'POST',
+        body: form
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.secure_url) {
+        return { ok: false, error: json?.error?.message || 'Cloudinary upload failed.' };
+      }
+      return { ok: true, url: json.secure_url, optimizedUrl: optimizeCloudinaryUrl(json.secure_url, 800) };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Network error uploading to Cloudinary.' };
+    }
+  }
+
+  /* ======================================================================
+     Admin Portal APIs (Protected by Supabase RLS + role='admin')
+     ====================================================================== */
+  async function bumpCatalogVersion(nextOrder = null) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    const nextVersion = Number(catalogVersion || 1) + 1;
+    const payload = { version: nextVersion };
+    if (Array.isArray(nextOrder) && nextOrder.length) {
+      payload.category_order = sanitizeOrder(nextOrder);
+    }
+    const { error } = await sb.from('catalog_meta').update(payload).eq('id', 1);
+    if (error) return { ok: false, error: error.message || 'Could not update catalog version.' };
+    catalogVersion = nextVersion;
+    if (payload.category_order) categoryOrder = payload.category_order;
+    writeCatalogCache(catalogVersion, categoryOrder, remoteProducts || []);
+    return { ok: true, version: catalogVersion, category_order: categoryOrder };
+  }
+
+  async function saveCategoryOrder(nextOrder) {
+    const sanitized = sanitizeOrder(nextOrder);
+    const res = await bumpCatalogVersion(sanitized);
+    if (res.ok) categoryOrder = sanitized;
+    return res;
+  }
+
+  async function fetchAdminProducts() {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, products: [], error: 'Admin access required.' };
+    const { data, error } = await sb
+      .from('products')
+      .select(PRODUCT_COLS)
+      .order('created_at', { ascending: false });
+    if (error) return { ok: false, products: [], error: error.message };
+    return { ok: true, products: (data || []).map(normalizeProductRow).filter(Boolean), rawCount: (data || []).length };
+  }
+
+  async function fetchProductResellerPrice(productId) {
+    const sb = getClient();
+    if (!sb || !isAdmin() || !productId) return null;
+    try {
+      const { data, error } = await sb
+        .from('product_reseller_prices')
+        .select('product_id, reseller_price')
+        .eq('product_id', productId)
+        .single();
+      if (error || !data) return null;
+      return Number(data.reseller_price || 0);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function saveProduct(prod, resellerPricePKR = null) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    const rawGallery = Array.isArray(prod.gallery_images)
+      ? prod.gallery_images.filter((u) => typeof u === 'string' && u.trim() && !u.startsWith('data:'))
+      : [];
+    const cover = prod.image_url && !String(prod.image_url).startsWith('data:')
+      ? String(prod.image_url).trim()
+      : (rawGallery[0] || '');
+    const orderedGallery = cover ? [cover, ...rawGallery.filter((u) => u !== cover)] : rawGallery;
+
+    const payload = {
+      category: String(prod.category || 'hijab'),
+      brand: String(prod.brand || 'Mahdi Flourish').trim(),
+      title: String(prod.title || '').trim(),
+      subtitle: String(prod.subtitle || '').trim(),
+      description: String(prod.description || '').trim(),
+      image_url: cover,
+      gallery_images: orderedGallery,
+      retail_price: Math.max(0, Number(prod.retail_price || 0)),
+      compare_price: Number(prod.compare_price || 0) > 0 ? Number(prod.compare_price) : null,
+      stock: Math.max(0, Math.round(Number(prod.stock || 0))),
+      is_active: prod.is_active !== false,
+      is_featured: Boolean(prod.is_featured)
+    };
+    if (!payload.title) return { ok: false, error: 'Product title is required.' };
+
+    try {
+      let savedId = prod.id ? String(prod.id) : null;
+      if (savedId && prod.isExistingRemote) {
+        const { error } = await sb.from('products').update(payload).eq('id', savedId);
+        if (error) return { ok: false, error: error.message || 'Could not update product.' };
+      } else {
+        const newId = savedId || makeUuid();
+        const { error } = await sb.from('products').insert({ id: newId, ...payload });
+        if (error) return { ok: false, error: error.message || 'Could not add product.' };
+        savedId = newId;
+      }
+
+      if (resellerPricePKR !== null && resellerPricePKR !== '' && Number(resellerPricePKR) >= 0) {
+        const { error: rpErr } = await sb
+          .from('product_reseller_prices')
+          .upsert({ product_id: savedId, reseller_price: Number(resellerPricePKR) }, { onConflict: 'product_id' });
+        if (rpErr) console.warn('Reseller price upsert note:', rpErr.message);
+      }
+
+      await bumpCatalogVersion();
+      clearCatalogCache();
+      await fetchCatalogZeroEgress(true);
+      return { ok: true, id: savedId };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Error saving product.' };
+    }
+  }
+
+  async function deleteProduct(productId) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    const { error } = await sb.from('products').delete().eq('id', String(productId));
+    if (error) return { ok: false, error: error.message || 'Could not delete product.' };
+    await bumpCatalogVersion();
+    clearCatalogCache();
+    await fetchCatalogZeroEgress(true);
+    return { ok: true };
+  }
+
+  async function importStarterProducts(localProducts) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    const rows = (localProducts || []).filter((p) => p && p.id && p.name).map((p) => {
+      const v0 = p.variants?.[0];
+      const img = p.image && !String(p.image).startsWith('data:') ? String(p.image) : '';
+      return {
+        id: String(p.id),
+        category: String(p.category || 'hijab'),
+        brand: String(p.brand || 'Mahdi Flourish'),
+        title: String(p.name),
+        subtitle: String(p.subtitle || ''),
+        description: String(p.description || p.subtitle || ''),
+        image_url: img,
+        gallery_images: img ? [img] : [],
+        retail_price: Math.max(0, Number(v0?.prices?.PKR || 0)),
+        compare_price: Number(v0?.comparePKR || 0) > 0 ? Number(v0.comparePKR) : null,
+        stock: Math.max(0, Math.round(Number(p.stock ?? v0?.stock ?? 10))),
+        is_active: true,
+        is_featured: Boolean(p.isFeatured)
+      };
+    });
+    if (!rows.length) return { ok: false, error: 'No starter products found.' };
+    const { error } = await sb.from('products').upsert(rows, { onConflict: 'id' });
+    if (error) return { ok: false, error: error.message || 'Starter import failed.' };
+    await bumpCatalogVersion();
+    clearCatalogCache();
+    await fetchCatalogZeroEgress(true);
+    return { ok: true, count: rows.length };
+  }
+
+  async function fetchAllOrders({ limit = 20, offset = 0 } = {}) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, orders: [], hasMore: false, error: 'Admin access required.' };
+    const from = Math.max(0, Number(offset) || 0);
+    const size = Math.max(1, Math.min(20, Number(limit) || 20));
+    const { data, error } = await sb
+      .from('orders')
+      .select('id, order_number, order_type, customer_name, customer_phone, customer_email, shipping_city, shipping_address, payment_method, notes, subtotal, shipping_fee, total_amount, status, created_at, order_items(id, order_id, product_id, product_title, product_image, category, unit_price, quantity, line_total)')
+      .order('created_at', { ascending: false })
+      .range(from, from + size - 1);
+    if (error) return { ok: false, orders: [], hasMore: false, error: error.message };
+    const list = Array.isArray(data) ? data : [];
+    return { ok: true, orders: list, hasMore: list.length === size };
+  }
+
+  async function updateOrderStatus(orderId, status) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    const { error } = await sb.from('orders').update({ status: String(status) }).eq('id', orderId);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  }
+
+  async function fetchResellerProfiles() {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, profiles: [], pendingCount: 0, error: 'Admin access required.' };
+    const { data, error } = await sb
+      .from('profiles')
+      .select(PROFILE_COLS)
+      .or('reseller_status.in.(pending,approved,rejected),role.eq.reseller')
+      .order('created_at', { ascending: false });
+    if (error) return { ok: false, profiles: [], pendingCount: 0, error: error.message };
+    const list = Array.isArray(data) ? data : [];
+    const pendingCount = list.filter((p) => p.reseller_status === 'pending').length;
+    return { ok: true, profiles: list, pendingCount };
+  }
+
+  async function updateResellerDecision(profileId, action) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    let patch = null;
+    if (action === 'approve') patch = { role: 'reseller', reseller_status: 'approved' };
+    else if (action === 'reject') patch = { reseller_status: 'rejected' };
+    else if (action === 'revoke') patch = { role: 'customer', reseller_status: 'rejected' };
+    else return { ok: false, error: 'Unknown action.' };
+    const { error } = await sb.from('profiles').update(patch).eq('id', profileId);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
   }
 
   function getRoleInfo() {
@@ -481,18 +757,29 @@ window.MFCBackend = (function () {
   }
 
   async function init() {
+    getClient();
     await Promise.allSettled([initAuth(), fetchCatalogZeroEgress()]);
-    return { user: currentUser, profile: currentProfile, hasRemoteCatalog: Boolean(getRemoteProducts()) };
+    return {
+      user: currentUser,
+      profile: currentProfile,
+      isAdmin: isAdmin(),
+      hasRemoteCatalog: Boolean(getRemoteProducts()),
+      categoryOrder: getCategoryOrder()
+    };
   }
 
   return {
     SUPABASE_URL,
     CLOUDINARY_CLOUD_NAME,
     CLOUDINARY_UPLOAD_PRESET,
+    DEFAULT_CAT_ORDER,
     getClient,
     optimizeCloudinaryUrl,
     fetchCatalogZeroEgress,
     getRemoteProducts,
+    getCategoryOrder,
+    getOrderedCategories,
+    getOrderedNavItems,
     init,
     initAuth,
     refreshProfile,
@@ -502,6 +789,7 @@ window.MFCBackend = (function () {
     },
     get user() { return currentUser; },
     get profile() { return currentProfile; },
+    isAdmin,
     getRoleInfo,
     signIn,
     signUpCustomer,
@@ -510,6 +798,17 @@ window.MFCBackend = (function () {
     applyForReseller,
     fetchOrders,
     generateOrderNumber,
-    createOrder
+    createOrder,
+    uploadToCloudinary,
+    saveCategoryOrder,
+    fetchAdminProducts,
+    fetchProductResellerPrice,
+    saveProduct,
+    deleteProduct,
+    importStarterProducts,
+    fetchAllOrders,
+    updateOrderStatus,
+    fetchResellerProfiles,
+    updateResellerDecision
   };
 })();

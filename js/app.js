@@ -314,7 +314,7 @@ window.DSApp = (function () {
     const T = (k, fb) => window.DSI18n.t(k, fb);
     const el = document.getElementById('mobileMenu');
     if (!el) return;
-    const navItems = window.DSConfig.navItems || [];
+    const navItems = window.MFCBackend?.getOrderedNavItems?.() || window.DSConfig.navItems || [];
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
         <div style="background:#FFFFFF;padding:5px 10px;border-radius:10px;display:inline-flex;">
@@ -371,16 +371,25 @@ window.DSApp = (function () {
       closeSearchMode(false, true);
       window.DSI18n.applyDocumentDirection();
       const route = Router.parse();
-      const first = route.segments[0] || '';
+      let first = route.segments[0] || '';
+
+      // Admin Auto-Open Rule: when Admin visits '/' or '#/', automatically open Admin Portal
+      if (first === '' && window.MFCBackend?.isAdmin?.()) {
+        window.location.hash = '#/admin';
+        return;
+      }
+
       const isHome = first === '';
-      const hasFullBleedHero = isHome || first === 'shop';
+      const isAdminPortal = first === 'admin' && Boolean(window.MFCBackend?.isAdmin?.());
+      const hasFullBleedHero = isHome || first === 'shop' || isAdminPortal;
 
       document.body.classList.toggle('is-home', isHome);
       document.body.classList.toggle('is-shop-hero', first === 'shop');
+      document.body.classList.toggle('is-admin-portal', isAdminPortal);
       document.body.classList.toggle('is-inner', !hasFullBleedHero);
 
-      document.getElementById('headerHost').innerHTML = UI.renderHeader(route);
-      document.getElementById('footerHost').innerHTML = UI.renderFooter();
+      document.getElementById('headerHost').innerHTML = isAdminPortal ? '' : UI.renderHeader(route);
+      document.getElementById('footerHost').innerHTML = isAdminPortal ? '' : UI.renderFooter();
 
       let viewKey = 'home';
       if (first === 'shop') viewKey = 'shop';
@@ -493,6 +502,18 @@ window.DSApp = (function () {
         return;
       }
       if (e.target.closest('[data-close-overlay]')) { closeOverlays(); return; }
+      const adminEditBtn = e.target.closest('[data-admin-edit]');
+      if (adminEditBtn) {
+        e.stopPropagation();
+        window.MFCAdmin?.openProductEditor?.(adminEditBtn.dataset.adminEdit);
+        return;
+      }
+      const adminDelBtn = e.target.closest('[data-admin-del]');
+      if (adminDelBtn) {
+        e.stopPropagation();
+        window.MFCAdmin?.openDeleteConfirm?.(adminDelBtn.dataset.adminDel);
+        return;
+      }
       const wishBtn = e.target.closest('[data-wish]');
       if (wishBtn) {
         e.stopPropagation();
@@ -567,10 +588,24 @@ window.DSApp = (function () {
     // Non-blocking Zero-Egress Supabase bootstrap (zero splash delay on paint)
     window.MFCBackend?.onAuthChange?.(() => {
       const first = Router.parse().segments[0] || '';
-      if (first === 'account' || first === 'checkout') renderRoute();
+      if (window.MFCBackend?.isAdmin?.() && (first === '' || first === 'account')) {
+        Router.go('/admin');
+        return;
+      }
+      const hdr = document.getElementById('headerHost');
+      if (hdr && !document.body.classList.contains('is-admin-portal')) {
+        hdr.innerHTML = UI.renderHeader(Router.parse());
+      }
+      if (first === 'account' || first === 'checkout' || first === 'admin') renderRoute();
     });
+    const initialOrderSig = (window.MFCBackend?.getCategoryOrder?.() || []).join(',');
     window.MFCBackend?.init?.().then((res) => {
-      if (res?.hasRemoteCatalog) {
+      if (res?.isAdmin && (Router.parse().segments[0] || '') === '') {
+        Router.go('/admin');
+        return;
+      }
+      const nextOrderSig = (res?.categoryOrder || []).join(',');
+      if (res?.hasRemoteCatalog || nextOrderSig !== initialOrderSig) {
         const first = Router.parse().segments[0] || '';
         if (first === '' || first === 'shop' || first === 'product') renderRoute();
       }

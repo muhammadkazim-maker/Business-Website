@@ -24,7 +24,7 @@ window.DSViews.home = function () {
     { src: 'assets/images/hero-new-5.jpg', label: 'Gourmet Food & Iranian Chocolates' }
   ];
 
-  const categoryBands = [
+  const allBands = [
     { id: 'hijab',      name: 'Hijab',      dark: false, secImg: 'assets/images/section-bg-hijab.jpg',      shade: 'linear-gradient(180deg, rgba(4, 52, 44, 0.78) 0%, rgba(10, 76, 66, 0.65) 50%, rgba(3, 38, 32, 0.82) 100%)',  tileImg: 'assets/images/cat-hijab.svg',      tileScrim: 'linear-gradient(135deg, rgba(6, 56, 47, 0.74) 0%, rgba(12, 34, 30, 0.56) 100%)', bg: '#04342C', head: '#063B32', text: '#1E4D44', accent: '#064E43', cardPrice: '#064E43', boxBg: '#064E43',                                         boxInk: '#FAF8F3', boxBorder: 'rgba(200, 162, 74, 0.55)',  sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
     { id: 'books',      name: 'Books',      dark: false, secImg: 'assets/images/section-bg-books.jpg',      shade: 'linear-gradient(180deg, rgba(44, 28, 12, 0.78) 0%, rgba(78, 50, 20, 0.65) 50%, rgba(32, 20, 8, 0.82) 100%)',  tileImg: 'assets/images/cat-books.jpg',      tileScrim: 'linear-gradient(135deg, rgba(46, 28, 12, 0.72) 0%, rgba(28, 19, 12, 0.56) 100%)', bg: '#2C1C0C', head: '#3A2611', text: '#5A4024', accent: '#8B5E1A', cardPrice: '#6F4910', boxBg: '#3B2412',                                         boxInk: '#FAF3E3', boxBorder: 'rgba(200, 157, 82, 0.55)',  sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
     { id: 'cosmetics',  name: 'Cosmetics',  dark: false, secImg: 'assets/images/section-bg-cosmetics.jpg',  shade: 'linear-gradient(180deg, rgba(58, 22, 34, 0.78) 0%, rgba(92, 38, 54, 0.65) 50%, rgba(42, 14, 24, 0.82) 100%)',  tileImg: 'assets/images/cat-cosmetics.svg',  tileScrim: 'linear-gradient(135deg, rgba(72, 24, 38, 0.74) 0%, rgba(40, 18, 26, 0.56) 100%)', bg: '#3A1622', head: '#4B1C28', text: '#6E3342', accent: '#963F55', cardPrice: '#7A2D41', boxBg: '#5C1E31',                                         boxInk: '#FFF5F7', boxBorder: 'rgba(224, 168, 180, 0.55)', sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
@@ -35,13 +35,18 @@ window.DSViews.home = function () {
     { id: 'bags',       name: 'Bags',       dark: true,  secImg: 'assets/images/section-bg-bags.jpg',       shade: 'linear-gradient(180deg, rgba(16, 22, 26, 0.80) 0%, rgba(34, 42, 46, 0.66) 50%, rgba(12, 16, 18, 0.84) 100%)',  tileImg: 'assets/images/cat-bags.svg',       tileScrim: 'linear-gradient(135deg, rgba(22, 29, 33, 0.76) 0%, rgba(34, 28, 24, 0.58) 100%)', bg: '#10161A', head: '#F7F8F9', text: 'rgba(247, 248, 249, 0.80)', accent: '#D6A469', cardPrice: '#233135', boxBg: 'linear-gradient(135deg, #CF9A60 0%, #B37B41 100%)', boxInk: '#161B1E', boxBorder: 'rgba(255, 232, 200, 0.45)', sub: 'Structured everyday totes, crossbody purses & evening clutches.' },
     { id: 'banners',    name: 'Banners',    dark: false, secImg: 'assets/images/section-bg-banners.jpg',    shade: 'linear-gradient(180deg, rgba(6, 38, 44, 0.78) 0%, rgba(12, 66, 74, 0.65) 50%, rgba(4, 26, 30, 0.82) 100%)',   tileImg: 'assets/images/cat-banners.svg',    tileScrim: 'linear-gradient(135deg, rgba(8, 52, 59, 0.74) 0%, rgba(12, 32, 36, 0.56) 100%)',  bg: '#06262C', head: '#0A373E', text: '#245158', accent: '#0B535D', cardPrice: '#0B535D', boxBg: '#093A42',                                         boxInk: '#FFFFFF', boxBorder: 'rgba(212, 175, 90, 0.55)',  sub: 'Calligraphic velvet & custom banners for home, Eid & majlis.' }
   ];
+  const savedOrder = window.MFCBackend?.getCategoryOrder?.() || allBands.map((b) => b.id);
+  const byBandId = new Map(allBands.map((b) => [b.id, b]));
+  const categoryBands = savedOrder.map((id) => byBandId.get(id)).filter(Boolean);
+  const isAdminDrag = Boolean(window.MFCBackend?.isAdmin?.() && document.body.classList.contains('is-admin-portal'));
 
-  const showcaseTilesHTML = categoryBands.map((band) => {
+  const showcaseTilesHTML = categoryBands.map((band, idx) => {
     return `
-      <a href="#/shop/${esc(band.id)}" class="col-tile reveal" style="--tile-scrim:${band.tileScrim};--tile-fallback:${band.boxBg};" aria-label="Explore ${esc(band.name)}">
+      <a href="#/shop/${esc(band.id)}" class="col-tile reveal${isAdminDrag ? ' is-draggable' : ''}" ${isAdminDrag ? `draggable="true" data-cat-drag="${esc(band.id)}"` : ''} style="--tile-scrim:${band.tileScrim};--tile-fallback:${band.boxBg};" aria-label="Explore ${esc(band.name)}">
         <img class="col-tile-bg" src="${esc(band.tileImg)}" alt="" loading="lazy" decoding="async" />
         <span class="col-tile-scrim" aria-hidden="true"></span>
         <span class="col-tile-frame" aria-hidden="true"></span>
+        ${isAdminDrag ? `<span class="col-tile-drag-badge" aria-hidden="true">#${idx + 1} · Drag</span>` : ''}
         <div class="col-tile-content">
           <h3 class="col-tile-title">${esc(band.name)}</h3>
         </div>

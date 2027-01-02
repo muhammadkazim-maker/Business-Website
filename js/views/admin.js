@@ -1,230 +1,749 @@
 /* ==========================================================================
-   Mahdi Flourish Collection (MFC) — Full Client-Side Admin Console
-   Dashboard · Products & CSV Import · Orders · Customers · Coupons ·
-   Shipping Zones · Currencies · Payment Gateways · Staff · Live Content Editor
+   Mahdi Flourish Collection (MFC) — Luxury Visual Admin Portal (Phase 2)
+   Protected strictly by profile.role === 'admin'
+   - Left Fixed Sidebar (collapsible drawer on mobile)
+   - Live Storefront (Default): FULL real MFC website + Drag-and-Drop Category
+     Reordering (3x3 tiles + compact Order Bar + mobile Up/Down) + inline Edit/Delete
+   - Products Tab: Searchable/filterable inventory + Starter Import Utility
+   - Orders Tab: Paginated (limit 20) RETAIL/RESELLER orders + status + WhatsApp
+   - Reseller Approvals Tab: Live pending count badge + Approve/Reject/Revoke
+   - Multi-Image Cloudinary Product Editor Modal (zero Base64)
    ========================================================================== */
 
 window.DSViews = window.DSViews || {};
 window.DSViewHooks = window.DSViewHooks || {};
 
+window.MFCAdmin = (function () {
+  const esc = (s) => window.DSUI.esc(s);
+  const I = () => window.DSIcons;
+  const B = () => window.MFCBackend;
+  const Toast = (m) => window.DSUI.toast(m);
+
+  let editorGallery = [];
+  let editorProduct = null;
+  let pendingDeleteId = null;
+
+  function ensureModalRoot() {
+    let m = document.getElementById('mfcAdminModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'mfcAdminModal';
+      m.className = 'mfc-admin-modal';
+      m.hidden = true;
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.innerHTML = `<div class="mfc-admin-modal-backdrop" data-adm-close></div><div class="mfc-admin-modal-box" id="mfcAdminModalBox"></div>`;
+      document.body.appendChild(m);
+      m.addEventListener('click', (e) => {
+        if (e.target.closest('[data-adm-close]')) closeModal();
+      });
+    }
+    return m;
+  }
+
+  function closeModal() {
+    const m = document.getElementById('mfcAdminModal');
+    if (m) { m.hidden = true; m.classList.remove('open'); }
+    document.body.classList.remove('no-scroll');
+  }
+
+  function renderGalleryThumbs() {
+    const grid = document.getElementById('admGalleryGrid');
+    if (!grid) return;
+    if (!editorGallery.length) {
+      grid.innerHTML = `<div class="mfc-adm-gallery-empty">No images uploaded yet. Upload one or more photos above (stored on Cloudinary as fast WebP).</div>`;
+      return;
+    }
+    grid.innerHTML = editorGallery.map((url, idx) => `
+      <div class="mfc-adm-thumb${idx === 0 ? ' is-cover' : ''}" data-g-idx="${idx}">
+        <img src="${esc(B().optimizeCloudinaryUrl(url, 320))}" alt="" loading="lazy" />
+        ${idx === 0 ? `<span class="mfc-adm-cover-pill">Cover</span>` : `<button type="button" class="mfc-adm-thumb-cover" data-g-cover="${idx}">Set Cover</button>`}
+        <button type="button" class="mfc-adm-thumb-rm" data-g-rm="${idx}" aria-label="Remove image">×</button>
+        <div class="mfc-adm-thumb-move">
+          <button type="button" data-g-left="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move left">←</button>
+          <button type="button" data-g-right="${idx}" ${idx === editorGallery.length - 1 ? 'disabled' : ''} aria-label="Move right">→</button>
+        </div>
+      </div>`).join('');
+
+    grid.querySelectorAll('[data-g-cover]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.gCover);
+      const [picked] = editorGallery.splice(i, 1);
+      if (picked) editorGallery.unshift(picked);
+      renderGalleryThumbs();
+    }));
+    grid.querySelectorAll('[data-g-rm]').forEach((b) => b.addEventListener('click', () => {
+      editorGallery.splice(Number(b.dataset.gRm), 1);
+      renderGalleryThumbs();
+    }));
+    grid.querySelectorAll('[data-g-left]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.gLeft);
+      if (i > 0) { [editorGallery[i - 1], editorGallery[i]] = [editorGallery[i], editorGallery[i - 1]]; renderGalleryThumbs(); }
+    }));
+    grid.querySelectorAll('[data-g-right]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.gRight);
+      if (i < editorGallery.length - 1) { [editorGallery[i + 1], editorGallery[i]] = [editorGallery[i], editorGallery[i + 1]]; renderGalleryThumbs(); }
+    }));
+  }
+
+  async function openProductEditor(productId = null) {
+    if (!B()?.isAdmin()) { Toast('Admin login required'); return; }
+    const existing = productId ? window.DSStore.getProductById(productId) : null;
+    editorProduct = existing;
+    const isRemote = Boolean(existing?.isRemote);
+    const cats = window.DSConfig?.categories || [];
+
+    editorGallery = [];
+    if (existing) {
+      if (Array.isArray(existing.gallery_images) && existing.gallery_images.length) {
+        editorGallery = existing.gallery_images.filter((u) => typeof u === 'string' && !u.startsWith('data:'));
+      } else if (existing.image && !String(existing.image).startsWith('data:')) {
+        editorGallery = [existing.image];
+      }
+    }
+
+    const v0 = existing?.variants?.[0];
+    const modal = ensureModalRoot();
+    const box = document.getElementById('mfcAdminModalBox');
+    box.innerHTML = `
+      <div class="mfc-adm-modal-head">
+        <div>
+          <span class="eyebrow" style="margin:0;">${existing ? 'Edit Product' : 'New Product'}</span>
+          <h2>${existing ? esc(existing.name) : 'Add Product to Store'}</h2>
+        </div>
+        <button type="button" class="icon-action" data-adm-close aria-label="Close editor">${I().get('x', 20)}</button>
+      </div>
+      <form id="admProductForm" class="mfc-adm-form">
+        <div class="form-2">
+          <div class="field">
+            <label for="admCat">Category *</label>
+            <select id="admCat" class="select" required>
+              ${cats.map((c) => `<option value="${esc(c.id)}" ${existing?.category === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="admBrand">Brand</label>
+            <input id="admBrand" class="input" type="text" value="${esc(existing?.brand || 'Mahdi Flourish')}" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="admTitle">Product Title *</label>
+          <input id="admTitle" class="input" type="text" required value="${esc(existing?.name || '')}" placeholder="e.g. Emerald Chiffon Hijab" />
+        </div>
+        <div class="field">
+          <label for="admSubtitle">Short Subtitle</label>
+          <input id="admSubtitle" class="input" type="text" value="${esc(existing?.subtitle || '')}" placeholder="Crisp 1-line summary" />
+        </div>
+        <div class="field">
+          <label for="admDesc">Full Description</label>
+          <textarea id="admDesc" class="textarea" rows="3" placeholder="Materials, dimensions, care notes...">${esc(existing?.description || existing?.subtitle || '')}</textarea>
+        </div>
+        <div class="mfc-adm-price-row">
+          <div class="field">
+            <label for="admRetail">Retail Price (PKR) *</label>
+            <input id="admRetail" class="input tabular" type="number" min="0" step="1" required value="${v0 ? Number(v0.prices?.PKR || 0) : ''}" />
+          </div>
+          <div class="field">
+            <label for="admCompare">Compare / Cut Price</label>
+            <input id="admCompare" class="input tabular" type="number" min="0" step="1" value="${v0?.comparePKR ? Number(v0.comparePKR) : ''}" />
+          </div>
+          <div class="field">
+            <label for="admReseller">Reseller Price (PKR)</label>
+            <input id="admReseller" class="input tabular" type="number" min="0" step="1" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label for="admStock">Stock *</label>
+            <input id="admStock" class="input tabular" type="number" min="0" step="1" required value="${existing ? Number(existing.stock ?? v0?.stock ?? 10) : 10}" />
+          </div>
+        </div>
+
+        <div class="mfc-adm-checks">
+          <label class="check-row"><input type="checkbox" id="admActive" ${existing?.isActive === false ? '' : 'checked'} /> <span>Active (visible to customers)</span></label>
+          <label class="check-row"><input type="checkbox" id="admFeatured" ${existing?.isFeatured ? 'checked' : ''} /> <span>Featured in Search Popular Picks</span></label>
+        </div>
+
+        <div class="field">
+          <label>Product Images Gallery (Cloudinary · Auto WebP)</label>
+          <div class="mfc-adm-dropzone" id="admDropzone">
+            <input type="file" id="admFileInput" accept="image/*" multiple hidden />
+            <div>${I().get('upload', 22)}</div>
+            <p><strong>Click to upload</strong> or drag &amp; drop multiple photos</p>
+            <small>Uploaded directly to Cloudinary (${esc(B().CLOUDINARY_CLOUD_NAME)}). First photo is Cover.</small>
+            <button type="button" class="btn btn-outline btn-sm" id="admPickFilesBtn" style="margin-top:8px;">Choose Images</button>
+          </div>
+          <div id="admUploadStatus" class="mfc-adm-upload-status"></div>
+          <div class="mfc-adm-gallery-grid" id="admGalleryGrid"></div>
+        </div>
+
+        <div id="admFormErr" class="mfc-auth-feedback is-error" hidden></div>
+
+        <div class="mfc-adm-modal-foot">
+          <button type="button" class="btn btn-outline" data-adm-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="admSaveBtn">${existing ? 'Save Changes' : 'Create Product'}</button>
+        </div>
+      </form>`;
+
+    renderGalleryThumbs();
+    modal.hidden = false;
+    modal.classList.add('open');
+    document.body.classList.add('no-scroll');
+
+    if (isRemote && existing?.id) {
+      B().fetchProductResellerPrice(existing.id).then((rp) => {
+        const el = document.getElementById('admReseller');
+        if (el && rp !== null) el.value = String(rp);
+      });
+    }
+
+    const handleFiles = async (fileList) => {
+      const files = [...(fileList || [])].filter((f) => f && f.type.startsWith('image/'));
+      if (!files.length) return;
+      const st = document.getElementById('admUploadStatus');
+      if (st) st.textContent = `Uploading ${files.length} image(s) to Cloudinary...`;
+      let okCount = 0;
+      for (const f of files) {
+        const res = await B().uploadToCloudinary(f);
+        if (res.ok && res.url) {
+          editorGallery.push(res.url);
+          okCount++;
+          renderGalleryThumbs();
+        } else {
+          Toast(`Upload failed: ${res.error}`);
+        }
+      }
+      if (st) st.textContent = okCount ? `${okCount} image(s) uploaded cleanly.` : 'Upload failed — check Cloudinary preset mfc_products.';
+    };
+
+    const fileInput = document.getElementById('admFileInput');
+    const dz = document.getElementById('admDropzone');
+    document.getElementById('admPickFilesBtn')?.addEventListener('click', (e) => { e.stopPropagation(); fileInput?.click(); });
+    dz?.addEventListener('click', (e) => { if (e.target.id !== 'admPickFilesBtn') fileInput?.click(); });
+    fileInput?.addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+    dz?.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz?.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('drag-over');
+      handleFiles(e.dataTransfer?.files);
+    });
+
+    document.getElementById('admProductForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('admFormErr');
+      const saveBtn = document.getElementById('admSaveBtn');
+      if (errEl) errEl.hidden = true;
+      const title = document.getElementById('admTitle')?.value.trim();
+      if (!title) { if (errEl) { errEl.textContent = 'Product title is required.'; errEl.hidden = false; } return; }
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      const rpRaw = document.getElementById('admReseller')?.value;
+      const res = await B().saveProduct({
+        id: existing?.id || null,
+        isExistingRemote: isRemote,
+        category: document.getElementById('admCat').value,
+        brand: document.getElementById('admBrand').value.trim(),
+        title,
+        subtitle: document.getElementById('admSubtitle').value.trim(),
+        description: document.getElementById('admDesc').value.trim(),
+        image_url: editorGallery[0] || '',
+        gallery_images: editorGallery,
+        retail_price: Number(document.getElementById('admRetail').value || 0),
+        compare_price: Number(document.getElementById('admCompare').value || 0),
+        stock: Number(document.getElementById('admStock').value || 0),
+        is_active: Boolean(document.getElementById('admActive')?.checked),
+        is_featured: Boolean(document.getElementById('admFeatured')?.checked)
+      }, rpRaw !== '' ? Number(rpRaw) : null);
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = existing ? 'Save Changes' : 'Create Product';
+      if (!res.ok) {
+        if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
+        return;
+      }
+      closeModal();
+      Toast(existing ? 'Product updated' : 'Product added');
+      window.DSApp.renderRoute();
+    });
+  }
+
+  function openDeleteConfirm(productId) {
+    if (!B()?.isAdmin()) { Toast('Admin login required'); return; }
+    const p = window.DSStore.getProductById(productId);
+    pendingDeleteId = productId;
+    const modal = ensureModalRoot();
+    const box = document.getElementById('mfcAdminModalBox');
+    box.innerHTML = `
+      <div class="mfc-adm-modal-head">
+        <div>
+          <span class="eyebrow" style="margin:0;color:var(--color-danger);">Confirm Delete</span>
+          <h2>Delete Product?</h2>
+        </div>
+        <button type="button" class="icon-action" data-adm-close aria-label="Close">${I().get('x', 20)}</button>
+      </div>
+      <p style="font-size:var(--text-sm);color:var(--color-charcoal-muted);margin:10px 0 22px;">
+        Are you sure you want to permanently delete <strong>${esc(p?.name || productId)}</strong> from <code>public.products</code>? This action cannot be undone.
+      </p>
+      <div class="mfc-adm-modal-foot">
+        <button type="button" class="btn btn-outline" data-adm-close>Cancel</button>
+        <button type="button" class="btn" style="background:var(--color-danger);color:#FFFFFF;" id="admConfirmDelBtn">Delete Permanently</button>
+      </div>`;
+    modal.hidden = false;
+    modal.classList.add('open');
+    document.body.classList.add('no-scroll');
+
+    document.getElementById('admConfirmDelBtn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('admConfirmDelBtn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      const res = await B().deleteProduct(pendingDeleteId);
+      if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = 'Delete Permanently';
+        Toast(res.error);
+        return;
+      }
+      closeModal();
+      Toast('Product deleted');
+      window.DSApp.renderRoute();
+    });
+  }
+
+  return { openProductEditor, openDeleteConfirm, closeModal };
+})();
+
 window.DSViews.admin = function (route) {
   const { esc } = window.DSUI;
   const I = window.DSIcons;
-  const Store = window.DSStore;
-  const Cur = window.DSI18n;
-  const tab = route.query.get('tab') || 'dashboard';
+  const B = window.MFCBackend;
 
-  const products = Store.getProducts();
-  const orders = Store.state.orders;
-  const lowStock = products.filter((p) => p.stock <= 5);
-  const totalSalesPKR = orders.reduce((s, o) => s + (o.totalPKR || 0), 0);
-  const tabs = [
-    ['dashboard', 'bar-chart', 'Dashboard'],
-    ['products', 'package', 'Products & CSV'],
+  if (!B?.isAdmin?.()) {
+    return `
+      <div class="container section" style="max-width:560px;text-align:center;padding:96px 16px;">
+        <span class="eyebrow">Restricted Area</span>
+        <h1 style="font-size:2.3rem;margin-bottom:10px;">Admin Access Required</h1>
+        <p style="color:var(--color-muted);margin-bottom:24px;">Please sign in with your Store Admin account to open the Visual Admin Portal.</p>
+        <a href="#/account?tab=signin" class="btn btn-primary">Go to Sign In</a>
+      </div>`;
+  }
+
+  const brand = window.DSStore.getBrand();
+  const tab = route?.query?.get('tab') || 'storefront';
+  const adminEmail = B.profile?.email || B.user?.email || '';
+  const navTabs = [
+    ['storefront', 'globe', 'Live Storefront'],
+    ['products', 'package', 'Products'],
     ['orders', 'truck', 'Orders'],
-    ['customers', 'users', 'Customers'],
-    ['coupons', 'tag', 'Coupons'],
-    ['zones', 'globe', 'Shipping & Currencies'],
-    ['gateways', 'credit-card', 'Payment Gateways'],
-    ['content', 'edit', 'Banners & Brand']
+    ['resellers', 'users', 'Reseller Approvals']
   ];
 
-  let body = '';
-  if (tab === 'dashboard') {
-    body = `
-      <div class="kpi-grid">
-        <div class="kpi-card"><small>Total Sales</small><strong class="tabular">${esc(Cur.formatPKR(totalSalesPKR))}</strong></div>
-        <div class="kpi-card"><small>Orders</small><strong>${orders.length}</strong></div>
-        <div class="kpi-card"><small>Products</small><strong>${products.length}</strong></div>
-        <div class="kpi-card"><small>Low / Out of Stock</small><strong style="color:var(--color-danger);">${lowStock.length}</strong></div>
-      </div>
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Low-Stock &amp; Restock Watchlist</h3>
-        ${lowStock.length ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>Product</th><th>World</th><th>Stock</th><th>Status</th></tr></thead><tbody>
-          ${lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.stock}</td><td><span class="badge ${p.stock <= 0 ? 'badge-danger' : 'badge-gold'}">${p.stock <= 0 ? 'Out of Stock' : 'Low'}</span></td></tr>`).join('')}
-        </tbody></table></div>` : `<p style="color:var(--color-muted);">All products are well stocked.</p>`}
-      </div>
-      <div class="panel-box" style="margin-top:20px;">
-        <h3 style="font-size:1.4rem;margin-bottom:8px;">Staff Roles</h3>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th></tr></thead><tbody>
-          ${window.DSConfig.staffRoles.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td><span class="badge badge-outline">${esc(r.role)}</span></td><td>${esc(r.access)}</td></tr>`).join('')}
-        </tbody></table></div>
-      </div>`;
-  }
-
-  if (tab === 'products') {
-    body = `
-      <div class="panel-box" style="margin-bottom:20px;">
-        <h3 style="font-size:1.4rem;margin-bottom:8px;">CSV Bulk Import</h3>
-        <p style="font-size:var(--text-xs);color:var(--color-muted);margin-bottom:10px;">Paste rows: <code>Name,Brand,Category(hijab|books|cosmetics|perfumes|food-items|dresses|tabarrukat|bags|banners),PricePKR,Stock</code></p>
-        <textarea id="csvInput" class="textarea" placeholder="Emerald Chiffon Stole,MFC Modesty,hijab,1850,15"></textarea>
-        <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;" id="importCsvBtn">${I.get('upload', 14)} Import Rows</button>
-      </div>
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Catalog (${products.length})</h3>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Name</th><th>Brand</th><th>PKR Base</th><th>Stock</th><th>Image</th></tr></thead><tbody>
-          ${products.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.brand)}</td><td class="tabular">Rs. ${p.variants[0].prices.PKR}</td><td>${p.stock}</td><td>${p.photoPending ? '<span class="badge badge-gold">Placeholder</span>' : '<span class="badge badge-success">Uploaded</span>'}</td></tr>`).join('')}
-        </tbody></table></div>
-      </div>`;
-  }
-
-  if (tab === 'orders') {
-    body = `
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Orders (${orders.length})</h3>
-        ${orders.length ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>Ref</th><th>Customer</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>
-          ${orders.map((o) => `<tr>
-            <td><strong>${esc(o.ref)}</strong></td>
-            <td>${esc(o.customer?.name || 'Guest')} (${esc(o.customer?.country || '')})</td>
-            <td class="tabular">${esc(o.totalFormatted)}</td>
-            <td><span class="badge badge-gold">${esc(o.status)}</span></td>
-            <td><select class="select" style="min-height:34px;padding:4px 8px;" data-ord-status="${esc(o.ref)}">
-              ${['Order Placed', 'Packed', 'Shipped', 'Delivered'].map((st) => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-            </select></td>
-          </tr>`).join('')}
-        </tbody></table></div>` : `<p style="color:var(--color-muted);">No orders placed yet. Place a test order via Checkout to see live management here.</p>`}
-      </div>`;
-  }
-
-  if (tab === 'customers') {
-    body = `
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Customers &amp; Signups</h3>
-        <p style="font-size:var(--text-sm);color:var(--color-muted);margin-bottom:10px;">Accounts: ${Store.state.customers.length} · Newsletter: ${Store.state.newsletter.length} · Restock alerts: ${Store.state.stockAlerts.length}</p>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Type</th><th>Contact</th><th>Detail</th></tr></thead><tbody>
-          ${Store.state.customers.map((c) => `<tr><td>Account</td><td>${esc(c.email)}</td><td>${esc(c.name)}</td></tr>`).join('')}
-          ${Store.state.newsletter.map((e) => `<tr><td>Newsletter</td><td>${esc(e)}</td><td>Subscribed</td></tr>`).join('')}
-          ${Store.state.stockAlerts.map((a) => `<tr><td>Stock Alert</td><td>${esc(a.email)}</td><td>${esc(a.name)}</td></tr>`).join('')}
-        </tbody></table></div>
-      </div>`;
-  }
-
-  if (tab === 'coupons') {
-    const coupons = Store.getCoupons();
-    body = `
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Discount Coupons</h3>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Code</th><th>Offer</th><th>Min Order</th><th>Status</th></tr></thead><tbody>
-          ${coupons.map((c) => `<tr><td><strong>${esc(c.code)}</strong></td><td>${esc(c.label)}</td><td class="tabular">Rs. ${c.minPKR}</td><td><span class="badge badge-success">Active</span></td></tr>`).join('')}
-        </tbody></table></div>
-      </div>`;
-  }
-
-  if (tab === 'zones') {
-    const countries = Store.getCountries();
-    const currencies = Store.getCurrencies();
-    body = `
-      <div class="panel-box" style="margin-bottom:20px;">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Shipping Zones &amp; COD Gating</h3>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Country</th><th>Shipping (PKR)</th><th>Free Over</th><th>Tax Rate</th><th>COD</th></tr></thead><tbody>
-          ${Object.values(countries).map((c) => `<tr><td>${esc(c.name)} (${c.code})</td><td class="tabular">${c.shippingPKR}</td><td class="tabular">${c.freeOverPKR}</td><td>${Math.round(c.taxRate * 100)}%</td><td><button type="button" class="badge ${c.codEnabled ? 'badge-success' : 'badge-outline'}" style="cursor:pointer;" data-toggle-cod="${c.code}">${c.codEnabled ? 'Enabled' : 'Disabled'}</button></td></tr>`).join('')}
-        </tbody></table></div>
-      </div>
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:12px;">Currencies (Editable Conversion Rates from PKR)</h3>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Symbol</th><th>Rate from PKR</th></tr></thead><tbody>
-          ${Object.values(currencies).map((c) => `<tr><td><strong>${c.code}</strong></td><td>${esc(c.name)}</td><td>${esc(c.symbol)}</td><td>${c.rateFromPKR}</td></tr>`).join('')}
-        </tbody></table></div>
-      </div>`;
-  }
-
-  if (tab === 'gateways') {
-    body = `
-      <div class="panel-box">
-        <h3 style="font-size:1.4rem;margin-bottom:8px;">Payment Gateways (Honest Status)</h3>
-        <p style="font-size:var(--text-sm);color:var(--color-muted);margin-bottom:16px;">Unconnected gateways are strictly hidden from customers at checkout until real merchant accounts and server-side verification are connected.</p>
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Gateway</th><th>Status</th><th>Eligible Countries</th><th>Implementation Note</th></tr></thead><tbody>
-          ${window.DSConfig.paymentGateways.map((g) => `<tr><td><strong>${esc(g.name)}</strong></td><td><span class="badge ${g.connected ? 'badge-success' : 'badge-danger'}">${g.connected ? 'Active' : 'Hidden / Unconnected'}</span></td><td>${g.countries.join(', ')}</td><td style="font-size:0.78rem;">${esc(g.note)}</td></tr>`).join('')}
-        </tbody></table></div>
-      </div>`;
-  }
-
-  if (tab === 'content') {
-    const b = Store.getBrand();
-    body = `
-      <form class="panel-box" id="brandEditForm" style="display:flex;flex-direction:column;gap:14px;">
-        <h3 style="font-size:1.4rem;">Edit Brand, Announcement &amp; Hero Copy (No Code)</h3>
-        <div class="form-2">
-          <div class="field"><label>Brand Name</label><input id="edBrandName" class="input" value="${esc(b.name)}" /></div>
-          <div class="field"><label>Tagline</label><input id="edTagline" class="input" value="${esc(b.tagline)}" /></div>
-          <div class="field"><label>WhatsApp Number (intl digits)</label><input id="edWa" class="input" value="${esc(b.whatsappNumber)}" /></div>
-          <div class="field"><label>Contact Email</label><input id="edEmail" class="input" value="${esc(b.email)}" /></div>
+  const orderBarHTML = tab === 'storefront' ? `
+    <div class="mfc-adm-order-bar" id="admOrderBar">
+      <div class="mfc-adm-order-head">
+        <div>
+          <strong>Category Display Order</strong>
+          <span>Drag chips or 3×3 tiles below (use ↑/↓ on mobile) to reorder Navbar, 3×3 Grid &amp; Homepage Sections</span>
         </div>
-        <div class="field"><label>Announcement Bar Text</label><input id="edAnn" class="input" value="${esc(Store.state.announcementOverride || window.DSI18n.t('announcement'))}" /></div>
-        <div class="field"><label>Hero Headline</label><input id="edHeroTitle" class="input" value="${esc(Store.state.heroTitleOverride || window.DSI18n.t('hero.title'))}" /></div>
-        <div class="field"><label>Hero Subtitle</label><textarea id="edHeroSub" class="textarea">${esc(Store.state.heroSubtitleOverride || window.DSI18n.t('hero.subtitle'))}</textarea></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button type="submit" class="btn btn-primary">Save Live Changes</button>
-          <button type="button" class="btn btn-outline" id="resetBrandBtn">Reset Defaults</button>
+        <div class="mfc-adm-order-actions">
+          <button type="button" class="btn btn-gold btn-sm" id="admAddProductTopBtn">${I().get('plus', 14)} Add Product</button>
+          <button type="button" class="btn btn-primary btn-sm" id="admSaveOrderBtn">Save Order</button>
         </div>
-      </form>`;
-  }
+      </div>
+      <div class="mfc-adm-order-chips" id="admOrderChips"></div>
+    </div>` : '';
+
+  const mainContent = tab === 'storefront'
+    ? `${orderBarHTML}<div class="mfc-adm-live-frame">${window.DSViews.home()}</div>`
+    : `<div class="mfc-adm-panel-pad" id="admTabBody"><div class="panel-box" style="text-align:center;padding:42px;color:var(--color-muted);">Loading...</div></div>`;
 
   return `
-    <div class="page-banner"><div class="container"><h1>MFC Admin Console</h1><p>Client-side management preview — requires protected server-side authentication &amp; database in production.</p></div></div>
-    <div class="container admin-layout">
-        <nav class="admin-nav">
-          ${tabs.map(([id, icon, label]) => `<a href="#/admin?tab=${id}" class="admin-tab ${tab === id ? 'active' : ''}">${I.get(icon, 15)} ${esc(label)}</a>`).join('')}
+    <div class="mfc-admin-shell" id="mfcAdminShell">
+      <div class="mfc-adm-mobile-bar">
+        <button type="button" class="btn btn-primary btn-sm" id="admSidebarToggle">${I().get('menu', 16)} Admin Menu</button>
+        <span class="mfc-role-badge mfc-role-admin">Admin Portal</span>
+        <button type="button" class="btn btn-gold btn-sm" id="admMobAddBtn">${I().get('plus', 14)} Add</button>
+      </div>
+      <div class="mfc-adm-sidebar-backdrop" id="admSidebarBackdrop"></div>
+      <aside class="mfc-adm-sidebar" id="admSidebar" aria-label="Admin Portal navigation">
+        <div class="mfc-adm-brand">
+          <div class="mfc-adm-logo-box"><img src="${esc(brand.logo)}" alt="${esc(brand.name)}" /></div>
+          <div class="mfc-adm-brand-meta">
+            <span class="mfc-role-badge mfc-role-admin">Admin Portal</span>
+            <small>${esc(adminEmail)}</small>
+          </div>
+          <button type="button" class="icon-action mfc-adm-close-side" id="admSidebarClose" aria-label="Close sidebar">${I().get('x', 18)}</button>
+        </div>
+        <nav class="mfc-adm-nav">
+          ${navTabs.map(([id, icon, label]) => `
+            <a href="#/admin?tab=${id}" class="mfc-adm-nav-link${tab === id ? ' active' : ''}" data-adm-nav>
+              ${I().get(icon, 17)}
+              <span>${label}</span>
+              ${id === 'resellers' ? `<span class="mfc-adm-pending-pill" id="admResellerBadge" hidden>0</span>` : ''}
+            </a>`).join('')}
         </nav>
-        <div>${body}</div>
-      </div>`;
+        <div class="mfc-adm-sidebar-foot">
+          <button type="button" class="btn btn-gold btn-block btn-sm" id="admSideAddBtn">${I().get('plus', 14)} Add Product</button>
+          <button type="button" class="btn btn-outline-light btn-block btn-sm" id="admSignOutBtn">Sign Out</button>
+        </div>
+      </aside>
+      <div class="mfc-adm-main" id="admMainArea">
+        ${mainContent}
+      </div>
+    </div>`;
 };
 
-window.DSViewHooks.admin = function () {
-  const { toast } = window.DSUI;
-  const Store = window.DSStore;
-  document.querySelectorAll('[data-ord-status]').forEach((sel) => sel.addEventListener('change', () => {
-    Store.updateOrderStatus(sel.dataset.ordStatus, sel.value);
-    toast(`Order ${sel.dataset.ordStatus} updated to ${sel.value}`);
-    window.DSApp.renderRoute();
-  }));
-  document.querySelectorAll('[data-toggle-cod]').forEach((btn) => btn.addEventListener('click', () => {
-    const copy = JSON.parse(JSON.stringify(Store.getCountries()));
-    copy[btn.dataset.toggleCod].codEnabled = !copy[btn.dataset.toggleCod].codEnabled;
-    Store.state.countryOverrides = copy;
-    Store.emit();
-    toast('COD setting updated');
-    window.DSApp.renderRoute();
-  }));
-  document.getElementById('importCsvBtn')?.addEventListener('click', () => {
-    const raw = document.getElementById('csvInput').value.trim();
-    if (!raw) return toast('Paste at least one CSV row');
-    const copy = JSON.parse(JSON.stringify(Store.getProducts()));
-    raw.split(/\r?\n/).forEach((line) => {
-      const [name, brand, world, price, stock] = line.split(',').map((s) => (s || '').trim());
-      if (!name) return;
-      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      copy.push({
-        id: slug, slug, world: world === 'perfume' ? 'perfume' : 'food',
-        category: world === 'perfume' ? 'oud-amber' : 'pantry',
-        brand: brand || 'Imported Brand', name, subtitle: 'Imported via Admin CSV.',
-        isNew: true, isFeatured: false, onOffer: false,
-        image: null, photoPending: true, placeholderTint: world === 'perfume' ? '#2E1A2B' : '#2F3E2C',
-        stock: Number(stock) || 5, restrictedCountries: [],
-        variants: [{ id: 'std', label: 'Standard', sku: 'CSV-' + Math.floor(Math.random() * 999), prices: { PKR: Number(price) || 1000 }, stock: Number(stock) || 5 }],
-        foodMeta: world !== 'perfume' ? { ingredients: 'Add ingredients in product editor.', nutrition: [], allergens: 'TBD', netWeight: 'TBD', shelfLife: 'TBD', storage: 'Cool & dry', origin: 'TBD' } : undefined,
-        perfumeMeta: world === 'perfume' ? { gender: 'Unisex', family: 'Oud & Amber', concentration: 'EDP', longevity: 'TBD', sillage: 'TBD', season: 'All', occasion: 'All', pyramid: { top: ['TBD'], heart: ['TBD'], base: ['TBD'] }, quizTags: [] } : undefined
-      });
-    });
-    Store.state.productOverrides = copy;
-    Store.emit();
-    toast('CSV rows imported into catalog');
-    window.DSApp.renderRoute();
+window.DSViewHooks.admin = function (route) {
+  const { esc, toast } = window.DSUI;
+  const I = window.DSIcons;
+  const B = window.MFCBackend;
+  const Cur = window.DSI18n;
+
+  if (!B?.isAdmin?.()) {
+    window.DSRouter.go('/account?tab=signin');
+    return;
+  }
+
+  const tab = route?.query?.get('tab') || 'storefront';
+
+  // Mobile sidebar drawer controls
+  const sidebar = document.getElementById('admSidebar');
+  const sideBack = document.getElementById('admSidebarBackdrop');
+  const closeSide = () => { sidebar?.classList.remove('open'); sideBack?.classList.remove('open'); };
+  document.getElementById('admSidebarToggle')?.addEventListener('click', () => {
+    sidebar?.classList.add('open'); sideBack?.classList.add('open');
   });
-  document.getElementById('brandEditForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    Store.state.brandOverrides = {
-      name: document.getElementById('edBrandName').value.trim(),
-      tagline: document.getElementById('edTagline').value.trim(),
-      whatsappNumber: document.getElementById('edWa').value.trim(),
-      email: document.getElementById('edEmail').value.trim()
+  document.getElementById('admSidebarClose')?.addEventListener('click', closeSide);
+  sideBack?.addEventListener('click', closeSide);
+  document.querySelectorAll('[data-adm-nav]').forEach((a) => a.addEventListener('click', closeSide));
+
+  // Global add / sign out buttons
+  ['admSideAddBtn', 'admMobAddBtn', 'admAddProductTopBtn'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', () => window.MFCAdmin.openProductEditor(null));
+  });
+  document.getElementById('admSignOutBtn')?.addEventListener('click', async () => {
+    await B.signOut();
+    toast('Signed out');
+    window.DSRouter.go('/account?tab=signin');
+  });
+
+  // Live pending reseller count badge in sidebar
+  B.fetchResellerProfiles().then((res) => {
+    const badge = document.getElementById('admResellerBadge');
+    if (badge && res.ok && res.pendingCount > 0) {
+      badge.textContent = String(res.pendingCount);
+      badge.hidden = false;
+    }
+  }).catch(() => {});
+
+  // ------------------------------------------------------------------
+  // TAB 1: LIVE STOREFRONT (Real Home + Drag-and-Drop Category Order)
+  // ------------------------------------------------------------------
+  if (tab === 'storefront') {
+    if (typeof window.DSViewHooks.home === 'function') window.DSViewHooks.home();
+
+    const catsById = new Map((window.DSConfig?.categories || []).map((c) => [c.id, c]));
+    let workingOrder = B.getCategoryOrder();
+    let dragSlug = null;
+
+    const moveItem = (fromSlug, toSlug) => {
+      if (!fromSlug || !toSlug || fromSlug === toSlug) return;
+      const fromIdx = workingOrder.indexOf(fromSlug);
+      const toIdx = workingOrder.indexOf(toSlug);
+      if (fromIdx === -1 || toIdx === -1) return;
+      workingOrder.splice(fromIdx, 1);
+      workingOrder.splice(toIdx, 0, fromSlug);
+      renderOrderChips();
+      syncDomOrder();
     };
-    Store.state.announcementOverride = document.getElementById('edAnn').value.trim();
-    Store.state.heroTitleOverride = document.getElementById('edHeroTitle').value.trim();
-    Store.state.heroSubtitleOverride = document.getElementById('edHeroSub').value.trim();
-    Store.emit();
-    toast('Storefront copy saved live');
-    window.DSApp.renderRoute();
-  });
-  document.getElementById('resetBrandBtn')?.addEventListener('click', () => { Store.resetOverrides(); toast('Reset to defaults'); window.DSApp.renderRoute(); });
+
+    const syncDomOrder = () => {
+      const grid = document.querySelector('.mfc-adm-live-frame .collections-grid');
+      if (grid) {
+        workingOrder.forEach((slug, i) => {
+          const tile = grid.querySelector(`[data-cat-drag="${slug}"]`);
+          if (tile) {
+            grid.appendChild(tile);
+            const b = tile.querySelector('.col-tile-drag-badge');
+            if (b) b.textContent = `#${i + 1} · Drag`;
+          }
+        });
+      }
+      const sectionsHost = document.querySelector('.mfc-adm-live-frame #explore-collections')?.parentElement;
+      if (sectionsHost) {
+        const anchor = document.querySelector('.mfc-adm-live-frame #explore-collections');
+        let cursor = anchor;
+        workingOrder.forEach((slug) => {
+          const sec = document.getElementById(`band-${slug}`);
+          if (sec && cursor && cursor.parentElement === sec.parentElement) {
+            cursor.insertAdjacentElement('afterend', sec);
+            cursor = sec;
+          }
+        });
+      }
+    };
+
+    const bindDrag = (el, slug) => {
+      el.addEventListener('dragstart', (e) => {
+        dragSlug = slug;
+        el.classList.add('is-dragging');
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', slug); } catch (_) {}
+      });
+      el.addEventListener('dragend', () => { dragSlug = null; el.classList.remove('is-dragging'); });
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('is-drop-target'); });
+      el.addEventListener('dragleave', () => el.classList.remove('is-drop-target'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('is-drop-target');
+        const src = dragSlug || e.dataTransfer?.getData('text/plain');
+        moveItem(src, slug);
+      });
+    };
+
+    const renderOrderChips = () => {
+      const host = document.getElementById('admOrderChips');
+      if (!host) return;
+      host.innerHTML = workingOrder.map((slug, idx) => {
+        const name = catsById.get(slug)?.name || slug;
+        return `
+          <div class="mfc-adm-order-chip" draggable="true" data-chip-drag="${esc(slug)}">
+            <span class="mfc-adm-chip-idx">${idx + 1}</span>
+            <span class="mfc-adm-chip-name">${esc(name)}</span>
+            <div class="mfc-adm-chip-arrows">
+              <button type="button" data-ord-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${esc(name)} up">↑</button>
+              <button type="button" data-ord-dn="${idx}" ${idx === workingOrder.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(name)} down">↓</button>
+            </div>
+          </div>`;
+      }).join('');
+      host.querySelectorAll('[data-chip-drag]').forEach((el) => bindDrag(el, el.dataset.chipDrag));
+      host.querySelectorAll('[data-ord-up]').forEach((b) => b.addEventListener('click', () => {
+        const i = Number(b.dataset.ordUp);
+        if (i > 0) { [workingOrder[i - 1], workingOrder[i]] = [workingOrder[i], workingOrder[i - 1]]; renderOrderChips(); syncDomOrder(); }
+      }));
+      host.querySelectorAll('[data-ord-dn]').forEach((b) => b.addEventListener('click', () => {
+        const i = Number(b.dataset.ordDn);
+        if (i < workingOrder.length - 1) { [workingOrder[i + 1], workingOrder[i]] = [workingOrder[i], workingOrder[i + 1]]; renderOrderChips(); syncDomOrder(); }
+      }));
+    };
+
+    renderOrderChips();
+    document.querySelectorAll('.mfc-adm-live-frame [data-cat-drag]').forEach((tile) => {
+      bindDrag(tile, tile.dataset.catDrag);
+    });
+
+    document.getElementById('admSaveOrderBtn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('admSaveOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      const res = await B.saveCategoryOrder(workingOrder);
+      btn.disabled = false;
+      btn.textContent = 'Save Order';
+      if (!res.ok) { toast(res.error); return; }
+      toast('Category order saved live!');
+      const hdr = document.getElementById('headerHost');
+      if (hdr) hdr.innerHTML = window.DSUI.renderHeader(route);
+    });
+    return;
+  }
+
+  // ------------------------------------------------------------------
+  // TAB 2: PRODUCTS INVENTORY MANAGER
+  // ------------------------------------------------------------------
+  if (tab === 'products') {
+    const body = document.getElementById('admTabBody');
+    let allProds = [];
+    let rawRemoteCount = 0;
+
+    const renderTable = (q = '', cat = 'all') => {
+      const term = q.trim().toLowerCase();
+      const filtered = allProds.filter((p) => {
+        const matchCat = cat === 'all' || p.category === cat;
+        const matchQ = !term || p.name.toLowerCase().includes(term) || (p.brand || '').toLowerCase().includes(term);
+        return matchCat && matchQ;
+      });
+      const tbody = document.getElementById('admProdRows');
+      if (!tbody) return;
+      tbody.innerHTML = filtered.length ? filtered.map((p) => `
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${p.image ? `<img src="${esc(B.optimizeCloudinaryUrl(p.image, 100))}" alt="" style="width:40px;height:40px;border-radius:7px;object-fit:cover;flex-shrink:0;" />` : ''}
+              <div><strong>${esc(p.name)}</strong><div style="font-size:0.72rem;color:var(--color-muted);">${esc(p.brand)}</div></div>
+            </div>
+          </td>
+          <td>${esc(p.category)}</td>
+          <td class="tabular">Rs. ${Number(p.variants?.[0]?.prices?.PKR || 0).toLocaleString('en-US')}</td>
+          <td><span class="badge ${p.stock <= 0 ? 'badge-danger' : p.stock <= 5 ? 'badge-gold' : 'badge-success'}">${p.stock} in stock</span></td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" data-admin-edit="${esc(p.id)}">Edit</button>
+              <button type="button" class="btn btn-sm" style="background:var(--color-danger-tint);color:var(--color-danger);" data-admin-del="${esc(p.id)}">Delete</button>
+            </div>
+          </td>
+        </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--color-muted);padding:28px;">No matching products found.</td></tr>`;
+    };
+
+    (async () => {
+      const res = await B.fetchAdminProducts();
+      rawRemoteCount = res.ok ? res.rawCount : 0;
+      allProds = res.ok && res.products.length ? res.products : window.DSStore.getProducts();
+      const cats = window.DSConfig?.categories || [];
+      body.innerHTML = `
+        <div class="mfc-adm-tab-head">
+          <div>
+            <h2>Products Manager (${allProds.length})</h2>
+            <p>${rawRemoteCount === 0 ? 'Showing local starter catalog until products are added or imported into Supabase.' : `Live Supabase catalog (${rawRemoteCount} rows).`}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${rawRemoteCount === 0 ? `<button type="button" class="btn btn-gold btn-sm" id="admImportStarterBtn">${I().get('upload', 14)} Import Local Starter Products</button>` : ''}
+            <button type="button" class="btn btn-primary btn-sm" id="admProdAddBtn">${I().get('plus', 14)} Add Product</button>
+          </div>
+        </div>
+        <div class="panel-box">
+          <div class="mfc-adm-filter-bar">
+            <input id="admProdSearch" class="input" type="search" placeholder="Search products by title or brand..." />
+            <select id="admProdCat" class="select">
+              <option value="all">All Categories</option>
+              ${cats.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Product</th><th>Category</th><th>Retail (PKR)</th><th>Stock</th><th>Actions</th></tr></thead>
+              <tbody id="admProdRows"></tbody>
+            </table>
+          </div>
+        </div>`;
+      renderTable();
+      document.getElementById('admProdAddBtn')?.addEventListener('click', () => window.MFCAdmin.openProductEditor(null));
+      document.getElementById('admProdSearch')?.addEventListener('input', (e) => renderTable(e.target.value, document.getElementById('admProdCat').value));
+      document.getElementById('admProdCat')?.addEventListener('change', (e) => renderTable(document.getElementById('admProdSearch').value, e.target.value));
+      document.getElementById('admImportStarterBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('admImportStarterBtn');
+        btn.disabled = true; btn.textContent = 'Importing...';
+        const imp = await B.importStarterProducts(window.DSProducts || []);
+        if (!imp.ok) { btn.disabled = false; btn.textContent = 'Import Local Starter Products'; toast(imp.error); return; }
+        toast(`Imported ${imp.count} products to Supabase!`);
+        window.DSApp.renderRoute();
+      });
+    })();
+    return;
+  }
+
+  // ------------------------------------------------------------------
+  // TAB 3: ORDERS MANAGEMENT (Paginated limit 20 + Status + WhatsApp)
+  // ------------------------------------------------------------------
+  if (tab === 'orders') {
+    const body = document.getElementById('admTabBody');
+    let loaded = [];
+    const PAGE = 20;
+
+    const renderOrders = (errMsg = null) => {
+      if (errMsg && !loaded.length) {
+        body.innerHTML = `<div class="panel-box" style="text-align:center;padding:42px;"><h3>Could not load orders</h3><p style="color:var(--color-muted);">${esc(errMsg)}</p></div>`;
+        return;
+      }
+      body.innerHTML = `
+        <div class="mfc-adm-tab-head">
+          <div><h2>Customer &amp; Reseller Orders</h2><p>Showing ${loaded.length} order(s), newest first.</p></div>
+        </div>
+        ${loaded.length ? `
+          <div class="mfc-orders-host">
+            ${loaded.map((o) => {
+              const items = Array.isArray(o.order_items) ? o.order_items : [];
+              const phoneDigits = String(o.customer_phone || '').replace(/\D/g, '');
+              const waText = encodeURIComponent(`Assalam-o-Alaikum ${o.customer_name || ''}! Regarding your Mahdi Flourish Collection order *${o.order_number}* (Total: Rs. ${Number(o.total_amount || 0).toLocaleString('en-US')}) — status: *${String(o.status || 'pending').toUpperCase()}*.`);
+              return `
+                <article class="panel-box mfc-order-card">
+                  <div class="mfc-order-head">
+                    <div>
+                      <strong class="mfc-order-num">${esc(o.order_number)}</strong>
+                      <span class="mfc-order-type-pill ${o.order_type === 'reseller' ? 'is-reseller' : 'is-retail'}">${esc(String(o.order_type || 'retail').toUpperCase())}</span>
+                      <span class="mfc-order-date">${esc(Cur.formatDate(o.created_at))}</span>
+                    </div>
+                    <div class="mfc-order-head-right">
+                      <select class="select mfc-adm-status-sel" data-adm-ord-st="${esc(o.id)}">
+                        ${['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'].map((st) => `<option value="${st}" ${String(o.status).toLowerCase() === st ? 'selected' : ''}>${st.replace(/\b\w/g, (c) => c.toUpperCase())}</option>`).join('')}
+                      </select>
+                      <strong class="tabular mfc-order-total">Rs. ${Number(o.total_amount || 0).toLocaleString('en-US')}</strong>
+                    </div>
+                  </div>
+                  <div style="font-size:0.84rem;color:var(--color-charcoal-muted);">
+                    <strong>${esc(o.customer_name)}</strong> · ${esc(o.customer_phone)} · ${esc(o.customer_email || '')}<br />
+                    ${esc([o.shipping_address, o.shipping_city].filter(Boolean).join(', '))}
+                  </div>
+                  ${items.length ? `<ul class="mfc-order-items">${items.map((it) => `<li><span>${esc(it.product_title)} × ${Number(it.quantity || 1)}</span><strong class="tabular">Rs. ${Number(it.line_total || 0).toLocaleString('en-US')}</strong></li>`).join('')}</ul>` : ''}
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                    ${phoneDigits ? `<a href="https://wa.me/${esc(phoneDigits)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">${I().get('message', 14)} WhatsApp Confirmation</a>` : ''}
+                  </div>
+                </article>`;
+            }).join('')}
+          </div>
+          <div id="admOrdersMore" style="text-align:center;margin-top:18px;" hidden><button type="button" class="btn btn-outline" id="admOrdersMoreBtn">Load More Orders</button></div>`
+          : `<div class="panel-box" style="text-align:center;padding:48px;"><h3>No orders yet</h3><p style="color:var(--color-muted);">Customer and reseller orders will appear here.</p></div>`}`;
+
+      body.querySelectorAll('[data-adm-ord-st]').forEach((sel) => sel.addEventListener('change', async () => {
+        const res = await B.updateOrderStatus(sel.dataset.admOrdSt, sel.value);
+        toast(res.ok ? `Order updated to ${sel.value}` : res.error);
+      }));
+    };
+
+    const loadOrders = async (offset = 0) => {
+      const res = await B.fetchAllOrders({ limit: PAGE, offset });
+      if (!res.ok) { renderOrders(res.error); return; }
+      loaded = offset === 0 ? res.orders : [...loaded, ...res.orders];
+      renderOrders();
+      const moreWrap = document.getElementById('admOrdersMore');
+      if (moreWrap) moreWrap.hidden = !res.hasMore;
+      document.getElementById('admOrdersMoreBtn')?.addEventListener('click', () => loadOrders(loaded.length));
+    };
+    loadOrders(0);
+    return;
+  }
+
+  // ------------------------------------------------------------------
+  // TAB 4: RESELLER APPROVALS
+  // ------------------------------------------------------------------
+  if (tab === 'resellers') {
+    const body = document.getElementById('admTabBody');
+    const loadResellers = async () => {
+      const res = await B.fetchResellerProfiles();
+      if (!res.ok) {
+        body.innerHTML = `<div class="panel-box" style="text-align:center;padding:42px;"><h3>Could not load reseller requests</h3><p style="color:var(--color-muted);">${esc(res.error)}</p></div>`;
+        return;
+      }
+      const badge = document.getElementById('admResellerBadge');
+      if (badge) { badge.textContent = String(res.pendingCount); badge.hidden = res.pendingCount <= 0; }
+      body.innerHTML = `
+        <div class="mfc-adm-tab-head">
+          <div><h2>Reseller Approvals</h2><p>${res.pendingCount} pending · ${res.profiles.length} total application(s)</p></div>
+        </div>
+        ${res.profiles.length ? `
+          <div class="mfc-orders-host">
+            ${res.profiles.map((p) => `
+              <article class="panel-box mfc-order-card">
+                <div class="mfc-order-head">
+                  <div>
+                    <strong>${esc(p.full_name || 'Applicant')}</strong>
+                    ${p.business_name ? ` · <span style="color:var(--color-emerald);font-weight:700;">${esc(p.business_name)}</span>` : ''}
+                    <div class="mfc-order-date">${esc(p.email)} · ${esc(p.phone || '—')} · ${esc(p.city || '—')} · Applied ${esc(Cur.formatDate(p.created_at))}</div>
+                  </div>
+                  <span class="mfc-role-badge ${p.reseller_status === 'approved' ? 'mfc-role-reseller' : p.reseller_status === 'pending' ? 'mfc-role-pending' : 'badge-danger'}">${esc(String(p.reseller_status || 'pending').toUpperCase())}</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${p.reseller_status !== 'approved' ? `<button type="button" class="btn btn-primary btn-sm" data-rs-act="approve" data-rs-id="${esc(p.id)}">Approve</button>` : ''}
+                  ${p.reseller_status === 'pending' ? `<button type="button" class="btn btn-sm" style="background:var(--color-danger-tint);color:var(--color-danger);" data-rs-act="reject" data-rs-id="${esc(p.id)}">Reject</button>` : ''}
+                  ${p.reseller_status === 'approved' ? `<button type="button" class="btn btn-sm" style="background:var(--color-danger-tint);color:var(--color-danger);" data-rs-act="revoke" data-rs-id="${esc(p.id)}">Revoke</button>` : ''}
+                </div>
+              </article>`).join('')}
+          </div>`
+          : `<div class="panel-box" style="text-align:center;padding:48px;"><h3>No reseller applications yet</h3><p style="color:var(--color-muted);">Applications submitted via #/account?tab=reseller will appear here.</p></div>`}`;
+
+      body.querySelectorAll('[data-rs-act]').forEach((btn) => btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const r = await B.updateResellerDecision(btn.dataset.rsId, btn.dataset.rsAct);
+        toast(r.ok ? `Reseller ${btn.dataset.rsAct}d` : r.error);
+        loadResellers();
+      }));
+    };
+    loadResellers();
+  }
 };

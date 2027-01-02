@@ -21,7 +21,10 @@ window.DSViews.product = function (route) {
   const restricted = Array.isArray(p.restrictedCountries) && p.restrictedCountries.includes(s.country);
   const wished = s.wishlist.includes(p.id);
   const v0 = p.variants[0];
-  const gallery = p.gallery?.length ? p.gallery : (p.image ? [p.image] : []);
+  const rawGallery = Array.isArray(p.gallery) && p.gallery.length
+    ? p.gallery
+    : (Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : (p.image ? [p.image] : []));
+  const gallery = rawGallery.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 800) : u);
 
   const related = window.DSStore.getProducts().filter((x) => x.id !== p.id && x.category === p.category).slice(0, 4);
   const fallbackRelated = related.length ? related : window.DSStore.getProducts().filter((x) => x.id !== p.id && x.isFeatured).slice(0, 4);
@@ -37,8 +40,12 @@ window.DSViews.product = function (route) {
         <div>
           <div class="pdp-main-media" id="pdpMainMedia">
             ${gallery.length ? `<img id="pdpHeroImg" src="${esc(gallery[0])}" alt="${esc(p.name)}" decoding="async" />` : renderCategoryPlaceholder(p)}
+            ${gallery.length > 1 ? `
+              <button type="button" class="pdp-gal-arrow prev" id="pdpPrevImg" aria-label="Previous image">‹</button>
+              <button type="button" class="pdp-gal-arrow next" id="pdpNextImg" aria-label="Next image">›</button>
+              <span class="pdp-gal-counter" id="pdpGalCounter">1 / ${gallery.length}</span>` : ''}
           </div>
-          ${gallery.length > 1 ? `<div class="pdp-thumbs">${gallery.map((img, i) => `<button type="button" class="pdp-thumb${i === 0 ? ' active' : ''}" data-thumb="${esc(img)}"><img src="${esc(img)}" alt="" loading="lazy" /></button>`).join('')}</div>` : ''}
+          ${gallery.length > 1 ? `<div class="pdp-thumbs">${gallery.map((img, i) => `<button type="button" class="pdp-thumb${i === 0 ? ' active' : ''}" data-thumb="${esc(img)}" data-thumb-idx="${i}"><img src="${esc(img)}" alt="" loading="lazy" /></button>`).join('')}</div>` : ''}
         </div>
 
         <div class="pdp-info">
@@ -157,14 +164,39 @@ window.DSViewHooks.product = function (route) {
   let qty = 1;
   const restricted = Array.isArray(p.restrictedCountries) && p.restrictedCountries.includes(Store.state.country);
 
-  document.querySelectorAll('[data-thumb]').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('[data-thumb]').forEach((x) => x.classList.remove('active'));
-    b.classList.add('active');
+  const rawGal = Array.isArray(p.gallery) && p.gallery.length
+    ? p.gallery
+    : (Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : (p.image ? [p.image] : []));
+  const galUrls = rawGal.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 800) : u);
+  let galIdx = 0;
+  const setGalIdx = (next) => {
+    if (!galUrls.length) return;
+    galIdx = ((next % galUrls.length) + galUrls.length) % galUrls.length;
     const hero = document.getElementById('pdpHeroImg');
-    if (hero) hero.src = b.dataset.thumb;
-  }));
+    if (hero) hero.src = galUrls[galIdx];
+    const ctr = document.getElementById('pdpGalCounter');
+    if (ctr) ctr.textContent = `${galIdx + 1} / ${galUrls.length}`;
+    document.querySelectorAll('[data-thumb]').forEach((x, idx) => x.classList.toggle('active', idx === galIdx));
+  };
 
-  document.getElementById('pdpMainMedia')?.addEventListener('click', () => {
+  document.querySelectorAll('[data-thumb]').forEach((b) => b.addEventListener('click', () => {
+    setGalIdx(Number(b.dataset.thumbIdx || 0));
+  }));
+  document.getElementById('pdpPrevImg')?.addEventListener('click', (e) => { e.stopPropagation(); setGalIdx(galIdx - 1); });
+  document.getElementById('pdpNextImg')?.addEventListener('click', (e) => { e.stopPropagation(); setGalIdx(galIdx + 1); });
+
+  const mediaBox = document.getElementById('pdpMainMedia');
+  if (mediaBox && galUrls.length > 1) {
+    let touchStartX = 0;
+    mediaBox.addEventListener('touchstart', (e) => { touchStartX = e.touches?.[0]?.clientX || 0; }, { passive: true });
+    mediaBox.addEventListener('touchend', (e) => {
+      const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+      if (Math.abs(dx) > 42) setGalIdx(galIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+
+  document.getElementById('pdpMainMedia')?.addEventListener('click', (e) => {
+    if (e.target.closest('.pdp-gal-arrow')) return;
     const src = document.getElementById('pdpHeroImg')?.src;
     const modalContent = document.getElementById('dsModalContent');
     if (!src || !modalContent) return;

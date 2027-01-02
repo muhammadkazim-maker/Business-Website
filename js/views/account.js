@@ -262,7 +262,7 @@ window.DSViewHooks.account = function (route) {
     setLoading(btn, false);
     if (!res.ok) { showFeedback('authFeedback', res.error, true); return; }
     toast('Welcome back to MFC');
-    window.DSRouter.go('/account?tab=orders');
+    window.DSRouter.go(B.isAdmin() ? '/admin' : '/account?tab=orders');
   });
 
   // Customer Sign Up
