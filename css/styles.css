@@ -3260,3 +3260,57 @@ body.is-admin-portal .mfc-scroll-progress { display: none !important; }
   color: #064E43;
   font-weight: 800;
 }
+
+/* ==========================================================================
+   Phase 4 — Branded Admin Portal Auth-Resolution Spinner
+   ========================================================================== */
+.mfc-admin-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(145deg, #042E27 0%, #064E43 60%, #0A5E51 100%);
+}
+.mfc-admin-loading-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 36px 28px;
+  border-radius: 18px;
+  background: rgba(250, 248, 244, 0.98);
+  border: 1px solid rgba(200, 162, 74, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.mfc-admin-loading-logo {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+}
+.mfc-admin-spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid rgba(6, 78, 67, 0.16);
+  border-top-color: #C8A24A;
+  border-right-color: #064E43;
+  animation: mfcAdminSpin 0.72s linear infinite;
+  margin: 4px 0;
+}
+.mfc-admin-loading-card h2 {
+  font-size: 1.4rem;
+  color: #064E43;
+  margin: 0;
+}
+.mfc-admin-loading-card p {
+  font-size: 0.84rem;
+  color: #546360;
+  margin: 0;
+}
+@keyframes mfcAdminSpin {
+  to { transform: rotate(360deg); }
+}

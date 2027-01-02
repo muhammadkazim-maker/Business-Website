@@ -67,7 +67,7 @@ window.DSLocales.en = {
     newsSuccess: 'Thank you — your email has been saved for MFC updates.'
   },
   shop: {
-    allTitle: 'All Collections',
+    allTitle: 'Collections',
     filters: 'Filters',
     clearAll: 'Clear all',
     sort: 'Sort',

@@ -1,7 +1,7 @@
 /* ==========================================================================
    Mahdi Flourish Collection (MFC) — Individually Color-Themed Category Pages
-   Supports #/shop and #/shop/{hijab|books|cosmetics|perfumes|food-items|dresses|tabarrukat|bags|banners}
-   Each page receives data-category-theme="<slug>" driving its full palette.
+   Supports #/shop/{hijab|books|cosmetics|perfumes|food-items|dresses|tabarrukat|bags|banners}
+   Bare #/shop ("All Collections") has been removed and redirects cleanly to #/.
    ========================================================================== */
 
 window.DSViews = window.DSViews || {};
@@ -14,9 +14,12 @@ window.DSViews.shop = function (route) {
   const I = window.DSIcons;
   const products = window.DSStore.getProducts();
   const cats = window.DSConfig?.categories || [];
-  const rawScope = route?.segments?.[1] || 'all';
+  const rawScope = route?.segments?.[1] || '';
   const activeCat = cats.find((c) => c.id === rawScope) || null;
-  const themeKey = activeCat ? activeCat.id : 'all';
+  if (!activeCat) {
+    return `<div class="container section" style="text-align:center;padding:84px 16px;"><p style="color:var(--color-muted);">Redirecting to homepage...</p></div>`;
+  }
+  const themeKey = activeCat.id;
   const isDarkTheme = ['perfumes', 'tabarrukat', 'bags'].includes(themeKey);
 
   const HIGHLIGHTS = {
@@ -45,8 +48,8 @@ window.DSViews.shop = function (route) {
     banners: '09 · Ceremonial Decor'
   };
 
-  const title = activeCat ? activeCat.name : T('shop.allTitle', 'All Collections');
-  const desc = activeCat ? activeCat.desc : 'Browse all 9 curated departments of Mahdi Flourish Collection — Faith • Elegance • Quality.';
+  const title = activeCat.name;
+  const desc = activeCat.desc;
   const scopedItems = products.filter((p) => p && (!activeCat || p.category === activeCat.id));
   const scopedBrands = [...new Set(scopedItems.map((p) => p.brand).filter(Boolean))];
   const prices = products.flatMap((p) => (p?.variants || []).map((v) => Cur.getVariantPrice(v)));
@@ -57,14 +60,14 @@ window.DSViews.shop = function (route) {
   return `
     <div class="shop-page${isDarkTheme ? ' is-dark-cat' : ''}" data-category-theme="${esc(themeKey)}">
       <section class="cat-hero">
-        ${activeCat ? `<img class="cat-hero-bg-img" src="assets/images/${themeKey === 'perfumes' ? 'perfumes-showroom-21x9.jpg' : `section-bg-${esc(themeKey)}.jpg`}" alt="" fetchpriority="high" decoding="async" aria-hidden="true" />` : ''}
+        ${activeCat ? `<img class="cat-hero-bg-img" src="assets/images/${themeKey === 'perfumes' ? 'perfumes-showroom-21x9.jpg' : `section-bg-${esc(themeKey)}.jpg`}" alt="" loading="eager" fetchpriority="high" decoding="async" aria-hidden="true" />` : ''}
         <div class="cat-hero-shade" aria-hidden="true"></div>
         <div class="cat-hero-glow" aria-hidden="true"></div>
         <div class="container cat-hero-inner">
           <nav class="cat-breadcrumb" aria-label="Breadcrumb">
             <a href="#/">Home</a>
             <span aria-hidden="true">/</span>
-            ${activeCat ? `<a href="#/shop">Shop</a><span aria-hidden="true">/</span><span class="current" aria-current="page">${esc(title)}</span>` : `<span class="current" aria-current="page">All Collections</span>`}
+            <span class="current" aria-current="page">${esc(title)}</span>
           </nav>
           <span class="cat-hero-eyebrow">${esc(EYEBROWS[themeKey] || 'Department')}</span>
           <h1 class="cat-hero-title">${esc(title)}</h1>
@@ -145,12 +148,14 @@ window.DSViewHooks.shop = function (route) {
   const maxInput = document.getElementById('fPriceMax');
   const defaultMax = Number(maxInput?.max || 999999);
   const panel = document.getElementById('filterPanel');
-  const scope = route?.segments?.[1] || 'all';
+  const scope = route?.segments?.[1] || '';
   const activeCat = (window.DSConfig?.categories || []).find((c) => c.id === scope) || null;
-  if (activeCat) {
-    const b = window.DSStore.getBrand();
-    document.title = `${activeCat.name} · ${b.name}`;
+  if (!activeCat) {
+    window.DSRouter?.go?.('/');
+    return;
   }
+  const b = window.DSStore.getBrand();
+  document.title = `${activeCat.name} · ${b.name}`;
 
   document.getElementById('openFilterMobile')?.addEventListener('click', () => {
     panel?.classList.add('mobile-open');

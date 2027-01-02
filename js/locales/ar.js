@@ -67,7 +67,7 @@ window.DSLocales.ar = {
     newsSuccess: 'شكراً لك — تم حفظ بريدك الإلكتروني.'
   },
   shop: {
-    allTitle: 'جميع الأقسام',
+    allTitle: 'الأقسام',
     filters: 'تصفية',
     clearAll: 'مسح الكل',
     sort: 'ترتيب',

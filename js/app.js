@@ -344,7 +344,7 @@ window.DSApp = (function () {
     const count = Store.getCartSummary().count;
     bar.innerHTML = `
       <a href="#/" class="bottom-tab ${path === '/' ? 'active' : ''}">${I.get('home', 19)}<span>${UI.esc(T('bottom.home'))}</span></a>
-      <a href="#/shop" class="bottom-tab ${path.startsWith('/shop') ? 'active' : ''}">${I.get('grid', 19)}<span>${UI.esc(T('bottom.shop'))}</span></a>
+      <button type="button" class="bottom-tab ${path.startsWith('/shop/') ? 'active' : ''}" id="botExploreBtn">${I.get('grid', 19)}<span>${UI.esc(T('bottom.shop'))}</span></button>
       <button type="button" class="bottom-tab" id="botSearchBtn">${I.get('search', 19)}<span>${UI.esc(T('bottom.search'))}</span></button>
       <a href="#/account?tab=wishlist" class="bottom-tab">${I.get('heart', 19)}<span>${UI.esc(T('bottom.wishlist'))}</span></a>
       <button type="button" class="bottom-tab" id="botCartBtn">${I.get('bag', 19)}<span id="bottomCartBadge" class="icon-badge" style="top:4px;inset-inline-end:18%;">${count}</span><span>${UI.esc(T('bottom.cart'))}</span></button>`;
@@ -370,8 +370,14 @@ window.DSApp = (function () {
       stopHeroSlider();
       closeSearchMode(false, true);
       window.DSI18n.applyDocumentDirection();
+      Router.normalizePathname?.();
       const route = Router.parse();
       let first = route.segments[0] || '';
+
+      // Bare #/shop ("All Collections" removed) — cleanly rewrite URL to #/
+      if (route.redirectedFromShop) {
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/'); } catch (_) {}
+      }
 
       // Admin Auto-Open Rule: when Admin visits '/' or '#/', automatically open Admin Portal
       if (first === '' && window.MFCBackend?.isAdmin?.()) {
@@ -379,8 +385,21 @@ window.DSApp = (function () {
         return;
       }
 
+      const authResolved = Boolean(window.MFCBackend?.isAuthResolved?.());
+      const isAdminUser = Boolean(window.MFCBackend?.isAdmin?.());
+      const isAdminRoute = first === 'admin';
+      const isAdminLoading = isAdminRoute && !authResolved;
+      const isAdminPortal = isAdminRoute && (isAdminUser || isAdminLoading);
+
+      // Redirect non-admin visitors away from #/admin cleanly ONLY after auth resolves (never 404, never race!)
+      if (isAdminRoute && authResolved && !isAdminUser) {
+        UI.toast?.('Please sign in with your Store Admin account');
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/account?tab=signin');
+        renderRoute();
+        return;
+      }
+
       const isHome = first === '';
-      const isAdminPortal = first === 'admin' && Boolean(window.MFCBackend?.isAdmin?.());
       const hasFullBleedHero = isHome || first === 'shop' || isAdminPortal;
 
       document.body.classList.toggle('is-home', isHome);
@@ -392,8 +411,19 @@ window.DSApp = (function () {
       document.getElementById('footerHost').innerHTML = isAdminPortal ? '' : UI.renderFooter();
 
       let viewKey = 'home';
-      if (first === 'shop') viewKey = 'shop';
-      else if (first === 'product') viewKey = 'product';
+      if (first === 'shop') {
+        const slug = route.segments[1] || '';
+        const validCat = (window.DSConfig?.categories || []).some((c) => c.id === slug);
+        if (!slug || !validCat) {
+          try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/'); } catch (_) {}
+          first = '';
+          viewKey = 'home';
+          document.body.classList.add('is-home');
+          document.body.classList.remove('is-shop-hero');
+        } else {
+          viewKey = 'shop';
+        }
+      } else if (first === 'product') viewKey = 'product';
       else if (first === 'scent-finder') viewKey = 'scentFinder';
       else if (first === 'gift-builder') viewKey = 'giftBuilder';
       else if (first === 'checkout') viewKey = 'checkout';
@@ -405,13 +435,28 @@ window.DSApp = (function () {
       const viewFn = window.DSViews?.[viewKey] || window.DSViews?.notFound;
       const mainEl = document.getElementById('appMain');
       if (mainEl) {
-        mainEl.innerHTML = typeof viewFn === 'function' ? viewFn(route) : '<div class="container section"><h1>Mahdi Flourish Collection</h1></div>';
+        if (isAdminLoading) {
+          const b = Store.getBrand();
+          mainEl.innerHTML = `
+            <div class="mfc-admin-loading" role="status" aria-live="polite">
+              <div class="mfc-admin-loading-card">
+                <img src="${UI.esc(b.logo)}" alt="${UI.esc(b.name)}" class="mfc-admin-loading-logo" />
+                <div class="mfc-admin-spinner" aria-hidden="true"></div>
+                <h2>Loading Admin Portal...</h2>
+                <p>Verifying your secure session</p>
+              </div>
+            </div>`;
+        } else {
+          mainEl.innerHTML = typeof viewFn === 'function' ? viewFn(route) : '<div class="container section"><h1>Mahdi Flourish Collection</h1></div>';
+        }
       }
 
       const b = Store.getBrand();
       document.title = isHome ? `${b.name} (${b.shortName}) — ${b.tagline}` : `${first.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} · ${b.name}`;
 
-      if (typeof window.DSViewHooks?.[viewKey] === 'function') window.DSViewHooks[viewKey](route);
+      if (!isAdminLoading && typeof window.DSViewHooks?.[viewKey] === 'function') {
+        try { window.DSViewHooks[viewKey](route); } catch (hookErr) { console.error('View hook recovered:', hookErr); }
+      }
 
       const wa = document.getElementById('whatsappFab');
       if (wa) {
@@ -494,6 +539,16 @@ window.DSApp = (function () {
       }
       if (e.target.closest('#openCartBtn, #botCartBtn')) { openCart(); return; }
       if (e.target.closest('#botSearchBtn')) { openSearch(); return; }
+      if (e.target.closest('#botExploreBtn')) {
+        closeOverlays();
+        if ((Router.parse().segments[0] || '') === '') {
+          document.getElementById('explore-collections')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          Router.go('/');
+          setTimeout(() => document.getElementById('explore-collections')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 220);
+        }
+        return;
+      }
       if (e.target.closest('#openMobileMenuBtn')) {
         closeSearchMode(false);
         renderMobileMenu();
@@ -582,34 +637,45 @@ window.DSApp = (function () {
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    Router.normalizePathname?.();
     bindGlobal();
     renderRoute();
 
     // Non-blocking Zero-Egress Supabase bootstrap (zero splash delay on paint)
     window.MFCBackend?.onAuthChange?.(() => {
       const first = Router.parse().segments[0] || '';
-      if (window.MFCBackend?.isAdmin?.() && (first === '' || first === 'account')) {
+      if (window.MFCBackend?.isAdmin?.() && first === '') {
+        Router.go('/admin');
+        return;
+      }
+      if (window.MFCBackend?.isAdmin?.() && first === 'account' && !window.location.hash.includes('wishlist')) {
         Router.go('/admin');
         return;
       }
       const hdr = document.getElementById('headerHost');
-      if (hdr && !document.body.classList.contains('is-admin-portal')) {
+      if (hdr && first !== 'admin' && !document.body.classList.contains('is-admin-portal')) {
         hdr.innerHTML = UI.renderHeader(Router.parse());
       }
       if (first === 'account' || first === 'checkout' || first === 'admin') renderRoute();
     });
     const initialOrderSig = (window.MFCBackend?.getCategoryOrder?.() || []).join(',');
     window.MFCBackend?.init?.().then((res) => {
-      if (res?.isAdmin && (Router.parse().segments[0] || '') === '') {
+      const curFirst = Router.parse().segments[0] || '';
+      if (res?.isAdmin && curFirst === '') {
         Router.go('/admin');
+        return;
+      }
+      if (curFirst === 'admin') {
+        renderRoute();
         return;
       }
       const nextOrderSig = (res?.categoryOrder || []).join(',');
       if (res?.hasRemoteCatalog || nextOrderSig !== initialOrderSig) {
-        const first = Router.parse().segments[0] || '';
-        if (first === '' || first === 'shop' || first === 'product') renderRoute();
+        if (curFirst === '' || curFirst === 'shop' || curFirst === 'product') renderRoute();
       }
-    }).catch(() => {});
+    }).catch(() => {
+      if ((Router.parse().segments[0] || '') === 'admin') renderRoute();
+    });
   });
 
   return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, initScrollReveal };

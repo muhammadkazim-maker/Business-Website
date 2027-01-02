@@ -141,7 +141,7 @@ window.DSViews.account = function (route) {
                     <div style="opacity:.4;margin-bottom:10px;">${I.get('heart', 32)}</div>
                     <h3>Your wishlist is empty</h3>
                     <p style="color:var(--color-muted);margin:8px 0 18px;">Tap the heart icon on any product to save it here.</p>
-                    <a href="#/shop" class="btn btn-primary">Browse Collection</a>
+                    <a href="#/" class="btn btn-primary">Browse Collection</a>
                   </div>`}
             </div>` : ''}
         </div>
@@ -222,7 +222,7 @@ window.DSViews.account = function (route) {
           : `<div class="panel-box" style="text-align:center;padding:48px 24px;">
               <h3>Your wishlist is empty</h3>
               <p style="color:var(--color-muted);margin:8px 0 18px;">Tap the heart icon on any product to save it here.</p>
-              <a href="#/shop" class="btn btn-primary">Browse Collection</a>
+              <a href="#/" class="btn btn-primary">Browse Collection</a>
             </div>`}` : ''}
     </div>`;
 };
@@ -377,7 +377,7 @@ window.DSViewHooks.account = function (route) {
           <div style="opacity:.4;margin-bottom:10px;">${window.DSIcons.get('bag', 34)}</div>
           <h3>No orders yet</h3>
           <p style="color:var(--color-muted);margin:8px 0 18px;">Orders placed during checkout will appear here with live status updates.</p>
-          <a href="#/shop" class="btn btn-primary">Start Shopping</a>
+          <a href="#/" class="btn btn-primary">Start Shopping</a>
         </div>`;
         return;
       }

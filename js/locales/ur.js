@@ -67,7 +67,7 @@ window.DSLocales.ur = {
     newsSuccess: 'شکریہ — آپ کا ای میل محفوظ کر لیا گیا ہے۔'
   },
   shop: {
-    allTitle: 'تمام کلیکشنز',
+    allTitle: 'کلیکشنز',
     filters: 'فلٹرز',
     clearAll: 'سب صاف کریں',
     sort: 'ترتیب',

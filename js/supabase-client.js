@@ -26,6 +26,7 @@ window.MFCBackend = (function () {
   let categoryOrder = [...DEFAULT_CAT_ORDER];
   let catalogVersion = 1;
   let authInitialized = false;
+  let authResolved = false;
   let catalogPromise = null;
   let resellerPromise = null;
   const RESELLER_CACHE_PREFIX = 'mfc_rp_cache_v1_';
@@ -120,7 +121,7 @@ window.MFCBackend = (function () {
         if (typeof u === 'string' && u.trim() && !raw.includes(u.trim())) raw.push(u.trim());
       });
     }
-    return raw.map((u) => optimizeCloudinaryUrl(u, 800));
+    return raw.map((u) => optimizeCloudinaryUrl(u, 1000));
   }
 
   function normalizeProductRow(row) {
@@ -443,8 +444,15 @@ window.MFCBackend = (function () {
       });
     } catch (err) {
       console.warn('Auth restore skipped:', err?.message || err);
+    } finally {
+      authResolved = true;
+      emitAuth();
     }
     return { user: currentUser, profile: currentProfile };
+  }
+
+  function isAuthResolved() {
+    return authResolved;
   }
 
   function isAdmin() {
@@ -585,12 +593,12 @@ window.MFCBackend = (function () {
     const orderNumber = order?.order_number || generateOrderNumber();
     if (!sb) return { ok: false, orderNumber, error: 'Backend client unavailable.' };
 
-    const isApprovedReseller = currentProfile?.role === 'reseller' && currentProfile?.reseller_status === 'approved';
+    const approvedReseller = isApprovedReseller();
     const orderPayload = {
       id: orderId,
       order_number: orderNumber,
       user_id: currentUser?.id || null,
-      order_type: isApprovedReseller ? 'reseller' : 'retail',
+      order_type: approvedReseller ? 'reseller' : 'retail',
       customer_name: String(order.customer_name || ''),
       customer_phone: String(order.customer_phone || ''),
       customer_email: String(order.customer_email || ''),
@@ -901,6 +909,7 @@ window.MFCBackend = (function () {
     },
     get user() { return currentUser; },
     get profile() { return currentProfile; },
+    isAuthResolved,
     isAdmin,
     isApprovedReseller,
     fetchResellerPricesZeroEgress,

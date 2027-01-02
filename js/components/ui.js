@@ -45,8 +45,11 @@ window.DSUI = (function () {
     const posStyle = p.imgPos ? ` style="--img-pos:${esc(p.imgPos)}"` : '';
     const isSvg = typeof p.image === 'string' && /\.svg($|\?)/i.test(p.image);
     const loadAttr = isSvg ? 'eager' : 'lazy';
-    const mediaHTML = p.image
-      ? `<img class="main-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />`
+    const optImg = p.image && window.MFCBackend?.optimizeCloudinaryUrl
+      ? window.MFCBackend.optimizeCloudinaryUrl(p.image, 500)
+      : p.image;
+    const mediaHTML = optImg
+      ? `<img class="main-img" src="${esc(optImg)}" alt="${esc(p.name)}" loading="${loadAttr}" decoding="async"${posStyle} />`
       : renderCategoryPlaceholder(p);
     const pdpHref = `#/product/${esc(p.slug || p.id)}`;
 
@@ -117,7 +120,7 @@ window.DSUI = (function () {
         <div class="container">
           <div class="header-single-row">
             <a href="#/" class="header-logo-link" aria-label="${esc(brand.name)} — ${esc(brand.tagline)}">
-              <img class="header-logo-img" src="${esc(brand.logo)}" alt="${esc(brand.name)}" fetchpriority="high" decoding="async" />
+              <img class="header-logo-img" src="${esc(brand.logo)}" alt="${esc(brand.name)}" loading="eager" fetchpriority="high" decoding="async" />
             </a>
 
             <div class="mfc-floating-nav-wrap">
@@ -191,7 +194,6 @@ window.DSUI = (function () {
               <h4>More Sections</h4>
               <ul>
                 ${cats.slice(5).map((c) => `<li><a href="#/shop/${c.id}">${esc(c.name)}</a></li>`).join('')}
-                <li><a href="#/shop">All Collections</a></li>
               </ul>
             </div>
             <div class="footer-col">
@@ -240,7 +242,7 @@ window.DSUI = (function () {
           <div style="opacity:.4;margin-bottom:12px;">${I().get('bag', 36)}</div>
           <h3 style="font-size:1.5rem;margin-bottom:6px;">${esc(T('cart.empty'))}</h3>
           <p style="font-size:var(--text-sm);color:var(--color-muted);margin-bottom:20px;">${esc(T('cart.emptyDesc'))}</p>
-          <a href="#/shop" class="btn btn-primary" data-close-overlay>${esc(T('cart.continueShopping'))}</a>
+          <a href="#/" class="btn btn-primary" data-close-overlay>${esc(T('cart.continueShopping'))}</a>
         </div>`;
       return;
     }

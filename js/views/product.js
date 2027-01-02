@@ -33,7 +33,7 @@ window.DSViews.product = function (route) {
   const rawGallery = Array.isArray(p.gallery) && p.gallery.length
     ? p.gallery
     : (Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : (p.image ? [p.image] : []));
-  const gallery = rawGallery.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 800) : u);
+  const gallery = rawGallery.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 1000) : u);
 
   const related = window.DSStore.getProducts().filter((x) => x.id !== p.id && x.category === p.category).slice(0, 4);
   const fallbackRelated = related.length ? related : window.DSStore.getProducts().filter((x) => x.id !== p.id && x.isFeatured).slice(0, 4);
@@ -48,7 +48,7 @@ window.DSViews.product = function (route) {
       <div class="pdp-grid">
         <div>
           <div class="pdp-main-media" id="pdpMainMedia">
-            ${gallery.length ? `<img id="pdpHeroImg" src="${esc(gallery[0])}" alt="${esc(p.name)}" decoding="async" />` : renderCategoryPlaceholder(p)}
+            ${gallery.length ? `<img id="pdpHeroImg" src="${esc(gallery[0])}" alt="${esc(p.name)}" loading="eager" fetchpriority="high" decoding="async" />` : renderCategoryPlaceholder(p)}
             ${gallery.length > 1 ? `
               <button type="button" class="pdp-gal-arrow prev" id="pdpPrevImg" aria-label="Previous image">‹</button>
               <button type="button" class="pdp-gal-arrow next" id="pdpNextImg" aria-label="Next image">›</button>
@@ -190,7 +190,7 @@ window.DSViewHooks.product = function (route) {
   const rawGal = Array.isArray(p.gallery) && p.gallery.length
     ? p.gallery
     : (Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : (p.image ? [p.image] : []));
-  const galUrls = rawGal.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 800) : u);
+  const galUrls = rawGal.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 1000) : u);
   let galIdx = 0;
   const setGalIdx = (next) => {
     if (!galUrls.length) return;

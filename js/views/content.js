@@ -23,7 +23,7 @@ window.DSViews.about = function () {
         <p>${esc(b.tagline)} — A curated destination for modest essentials, literature, fine fragrances, gourmet provisions, and keepsakes.</p>
         <div class="about-hero-ctas">
           <a href="#/" class="btn btn-outline-light">${I.get('home', 15)} Back to Home</a>
-          <a href="#/shop" class="btn btn-gold">Explore Collections ${I.get('arrow-right', 15)}</a>
+          <a href="#/" class="btn btn-gold">Explore Collections ${I.get('arrow-right', 15)}</a>
         </div>
       </div>
     </div>
@@ -179,7 +179,7 @@ window.DSViews.notFound = function () {
       <p style="color:var(--color-muted);margin-bottom:26px;">The page or product you requested could not be found.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         <a href="#/" class="btn btn-primary">Return Home</a>
-        <a href="#/shop" class="btn btn-outline">Browse All Departments</a>
+        <a href="#/contact" class="btn btn-outline">Contact Support</a>
       </div>
     </div>`;
 };

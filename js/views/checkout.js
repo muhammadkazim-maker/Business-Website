@@ -16,7 +16,7 @@ window.DSViews.checkout = function () {
       <div class="container section" style="text-align:center;max-width:560px;">
         <h1 style="font-size:2.3rem;margin-bottom:10px;">Your cart is empty</h1>
         <p style="margin-bottom:24px;color:var(--color-muted);">Add an item from Mahdi Flourish Collection before checking out.</p>
-        <a href="#/shop" class="btn btn-primary">Explore Collection</a>
+        <a href="#/" class="btn btn-primary">Explore Collection</a>
       </div>`;
   }
   return `
@@ -107,7 +107,7 @@ window.DSViewHooks.checkout = function () {
     }
 
     if (!sum.items.length) {
-      root.innerHTML = `<div class="panel-box" style="text-align:center;padding:48px;"><h3>Your cart is empty</h3><a href="#/shop" class="btn btn-primary" style="margin-top:16px;">Explore Collection</a></div>`;
+      root.innerHTML = `<div class="panel-box" style="text-align:center;padding:48px;"><h3>Your cart is empty</h3><a href="#/" class="btn btn-primary" style="margin-top:16px;">Explore Collection</a></div>`;
       return;
     }
 

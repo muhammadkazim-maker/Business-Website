@@ -317,87 +317,138 @@ window.MFCAdmin = (function () {
     });
   }
 
-  return { openProductEditor, openDeleteConfirm, closeModal };
+  function resolveAdminTab(route) {
+    const valid = ['storefront', 'products', 'orders', 'resellers'];
+    const seg1 = String(route?.segments?.[1] || '').toLowerCase();
+    const qTab = String(route?.query?.get('tab') || '').toLowerCase();
+    if (valid.includes(qTab)) return qTab;
+    if (valid.includes(seg1)) return seg1;
+    return 'storefront';
+  }
+
+  function renderAdminLoading(brand) {
+    return `
+      <div class="mfc-admin-loading" role="status" aria-live="polite">
+        <div class="mfc-admin-loading-card">
+          ${brand?.logo ? `<img src="${esc(brand.logo)}" alt="${esc(brand.name || 'MFC')}" class="mfc-admin-loading-logo" />` : ''}
+          <div class="mfc-admin-spinner" aria-hidden="true"></div>
+          <h2>Loading Admin Portal...</h2>
+          <p>Verifying your secure session</p>
+        </div>
+      </div>`;
+  }
+
+  function renderAdminErrorCard(msg) {
+    return `
+      <div class="panel-box" style="text-align:center;padding:42px 20px;margin:20px;">
+        <span class="eyebrow" style="color:var(--color-danger);">Admin Portal Notice</span>
+        <h3 style="margin:8px 0;">Something went wrong while loading this section</h3>
+        <p style="color:var(--color-muted);font-size:var(--text-sm);margin-bottom:18px;">${esc(msg || 'Unexpected error recovered cleanly.')}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.DSApp?.renderRoute?.()">Retry</button>
+          <a href="#/admin" class="btn btn-outline btn-sm">Live Storefront</a>
+        </div>
+      </div>`;
+  }
+
+  return { openProductEditor, openDeleteConfirm, closeModal, resolveAdminTab, renderAdminLoading, renderAdminErrorCard };
 })();
 
 window.DSViews.admin = function (route) {
   const { esc } = window.DSUI;
   const I = window.DSIcons;
   const B = window.MFCBackend;
-
-  if (!B?.isAdmin?.()) {
-    return `
-      <div class="container section" style="max-width:560px;text-align:center;padding:96px 16px;">
-        <span class="eyebrow">Restricted Area</span>
-        <h1 style="font-size:2.3rem;margin-bottom:10px;">Admin Access Required</h1>
-        <p style="color:var(--color-muted);margin-bottom:24px;">Please sign in with your Store Admin account to open the Visual Admin Portal.</p>
-        <a href="#/account?tab=signin" class="btn btn-primary">Go to Sign In</a>
-      </div>`;
-  }
-
+  const A = window.MFCAdmin;
   const brand = window.DSStore.getBrand();
-  const tab = route?.query?.get('tab') || 'storefront';
-  const adminEmail = B.profile?.email || B.user?.email || '';
-  const navTabs = [
-    ['storefront', 'globe', 'Live Storefront'],
-    ['products', 'package', 'Products'],
-    ['orders', 'truck', 'Orders'],
-    ['resellers', 'users', 'Reseller Approvals']
-  ];
 
-  const orderBarHTML = tab === 'storefront' ? `
-    <div class="mfc-adm-order-bar" id="admOrderBar">
-      <div class="mfc-adm-order-head">
-        <div>
-          <strong>Category Display Order</strong>
-          <span>Drag chips or 3×3 tiles below (use ↑/↓ on mobile) to reorder Navbar, 3×3 Grid &amp; Homepage Sections</span>
-        </div>
-        <div class="mfc-adm-order-actions">
-          <button type="button" class="btn btn-gold btn-sm" id="admAddProductTopBtn">${I().get('plus', 14)} Add Product</button>
-          <button type="button" class="btn btn-primary btn-sm" id="admSaveOrderBtn">Save Order</button>
-        </div>
-      </div>
-      <div class="mfc-adm-order-chips" id="admOrderChips"></div>
-    </div>` : '';
+  try {
+    if (!B?.isAuthResolved?.()) {
+      return A.renderAdminLoading(brand);
+    }
+    if (!B?.isAdmin?.()) {
+      return `
+        <div class="container section" style="max-width:560px;text-align:center;padding:96px 16px;">
+          <span class="eyebrow">Restricted Area</span>
+          <h1 style="font-size:2.3rem;margin-bottom:10px;">Admin Access Required</h1>
+          <p style="color:var(--color-muted);margin-bottom:24px;">Please sign in with your Store Admin account to open the Visual Admin Portal.</p>
+          <a href="#/account?tab=signin" class="btn btn-primary">Go to Sign In</a>
+        </div>`;
+    }
 
-  const mainContent = tab === 'storefront'
-    ? `${orderBarHTML}<div class="mfc-adm-live-frame">${window.DSViews.home()}</div>`
-    : `<div class="mfc-adm-panel-pad" id="admTabBody"><div class="panel-box" style="text-align:center;padding:42px;color:var(--color-muted);">Loading...</div></div>`;
+    const tab = A.resolveAdminTab(route);
+    const adminEmail = B.profile?.email || B.user?.email || '';
+    const navTabs = [
+      ['storefront', 'globe', 'Live Storefront'],
+      ['products', 'package', 'Products'],
+      ['orders', 'truck', 'Orders'],
+      ['resellers', 'users', 'Reseller Approvals']
+    ];
 
-  return `
-    <div class="mfc-admin-shell" id="mfcAdminShell">
-      <div class="mfc-adm-mobile-bar">
-        <button type="button" class="btn btn-primary btn-sm" id="admSidebarToggle">${I().get('menu', 16)} Admin Menu</button>
-        <span class="mfc-role-badge mfc-role-admin">Admin Portal</span>
-        <button type="button" class="btn btn-gold btn-sm" id="admMobAddBtn">${I().get('plus', 14)} Add</button>
-      </div>
-      <div class="mfc-adm-sidebar-backdrop" id="admSidebarBackdrop"></div>
-      <aside class="mfc-adm-sidebar" id="admSidebar" aria-label="Admin Portal navigation">
-        <div class="mfc-adm-brand">
-          <div class="mfc-adm-logo-box"><img src="${esc(brand.logo)}" alt="${esc(brand.name)}" /></div>
-          <div class="mfc-adm-brand-meta">
-            <span class="mfc-role-badge mfc-role-admin">Admin Portal</span>
-            <small>${esc(adminEmail)}</small>
+    const orderBarHTML = tab === 'storefront' ? `
+      <div class="mfc-adm-order-bar" id="admOrderBar">
+        <div class="mfc-adm-order-head">
+          <div>
+            <strong>Category Display Order</strong>
+            <span>Drag chips or 3×3 tiles below (use ↑/↓ on mobile) to reorder Navbar, 3×3 Grid &amp; Homepage Sections</span>
           </div>
-          <button type="button" class="icon-action mfc-adm-close-side" id="admSidebarClose" aria-label="Close sidebar">${I().get('x', 18)}</button>
+          <div class="mfc-adm-order-actions">
+            <button type="button" class="btn btn-gold btn-sm" id="admAddProductTopBtn">${I.get('plus', 14)} Add Product</button>
+            <button type="button" class="btn btn-primary btn-sm" id="admSaveOrderBtn">Save Order</button>
+          </div>
         </div>
-        <nav class="mfc-adm-nav">
-          ${navTabs.map(([id, icon, label]) => `
-            <a href="#/admin?tab=${id}" class="mfc-adm-nav-link${tab === id ? ' active' : ''}" data-adm-nav>
-              ${I().get(icon, 17)}
-              <span>${label}</span>
-              ${id === 'resellers' ? `<span class="mfc-adm-pending-pill" id="admResellerBadge" hidden>0</span>` : ''}
-            </a>`).join('')}
-        </nav>
-        <div class="mfc-adm-sidebar-foot">
-          <button type="button" class="btn btn-gold btn-block btn-sm" id="admSideAddBtn">${I().get('plus', 14)} Add Product</button>
-          <button type="button" class="btn btn-outline-light btn-block btn-sm" id="admSignOutBtn">Sign Out</button>
+        <div class="mfc-adm-order-chips" id="admOrderChips"></div>
+      </div>` : '';
+
+    let mainContent = '';
+    if (tab === 'storefront') {
+      try {
+        mainContent = `${orderBarHTML}<div class="mfc-adm-live-frame">${window.DSViews.home()}</div>`;
+      } catch (homeErr) {
+        console.error('Admin Live Storefront render recovered:', homeErr);
+        mainContent = `${orderBarHTML}${A.renderAdminErrorCard(homeErr?.message || 'Unable to render Live Storefront preview.')}`;
+      }
+    } else {
+      mainContent = `<div class="mfc-adm-panel-pad" id="admTabBody"><div class="panel-box" style="text-align:center;padding:42px;color:var(--color-muted);">Loading...</div></div>`;
+    }
+
+    return `
+      <div class="mfc-admin-shell" id="mfcAdminShell">
+        <div class="mfc-adm-mobile-bar">
+          <button type="button" class="btn btn-primary btn-sm" id="admSidebarToggle">${I.get('menu', 16)} Admin Menu</button>
+          <span class="mfc-role-badge mfc-role-admin">Admin Portal</span>
+          <button type="button" class="btn btn-gold btn-sm" id="admMobAddBtn">${I.get('plus', 14)} Add</button>
         </div>
-      </aside>
-      <div class="mfc-adm-main" id="admMainArea">
-        ${mainContent}
-      </div>
-    </div>`;
+        <div class="mfc-adm-sidebar-backdrop" id="admSidebarBackdrop"></div>
+        <aside class="mfc-adm-sidebar" id="admSidebar" aria-label="Admin Portal navigation">
+          <div class="mfc-adm-brand">
+            <div class="mfc-adm-logo-box"><img src="${esc(brand.logo)}" alt="${esc(brand.name)}" loading="eager" fetchpriority="high" /></div>
+            <div class="mfc-adm-brand-meta">
+              <span class="mfc-role-badge mfc-role-admin">Admin Portal</span>
+              <small>${esc(adminEmail)}</small>
+            </div>
+            <button type="button" class="icon-action mfc-adm-close-side" id="admSidebarClose" aria-label="Close sidebar">${I.get('x', 18)}</button>
+          </div>
+          <nav class="mfc-adm-nav">
+            ${navTabs.map(([id, icon, label]) => `
+              <a href="#/admin?tab=${id}" class="mfc-adm-nav-link${tab === id ? ' active' : ''}" data-adm-nav>
+                ${I.get(icon, 17)}
+                <span>${label}</span>
+                ${id === 'resellers' ? `<span class="mfc-adm-pending-pill" id="admResellerBadge" hidden>0</span>` : ''}
+              </a>`).join('')}
+          </nav>
+          <div class="mfc-adm-sidebar-foot">
+            <button type="button" class="btn btn-gold btn-block btn-sm" id="admSideAddBtn">${I.get('plus', 14)} Add Product</button>
+            <button type="button" class="btn btn-outline-light btn-block btn-sm" id="admSignOutBtn">Sign Out</button>
+          </div>
+        </aside>
+        <div class="mfc-adm-main" id="admMainArea">
+          ${mainContent}
+        </div>
+      </div>`;
+  } catch (err) {
+    console.error('Admin view recovered:', err);
+    return A.renderAdminErrorCard(err?.message);
+  }
 };
 
 window.DSViewHooks.admin = function (route) {
@@ -405,13 +456,17 @@ window.DSViewHooks.admin = function (route) {
   const I = window.DSIcons;
   const B = window.MFCBackend;
   const Cur = window.DSI18n;
+  const A = window.MFCAdmin;
 
-  if (!B?.isAdmin?.()) {
-    window.DSRouter.go('/account?tab=signin');
-    return;
-  }
+  try {
+    if (!B?.isAuthResolved?.()) return;
+    if (!B?.isAdmin?.()) {
+      toast?.('Please sign in with your Store Admin account');
+      window.DSRouter.go('/account?tab=signin');
+      return;
+    }
 
-  const tab = route?.query?.get('tab') || 'storefront';
+    const tab = A.resolveAdminTab(route);
 
   // Mobile sidebar drawer controls
   const sidebar = document.getElementById('admSidebar');
@@ -591,6 +646,7 @@ window.DSViewHooks.admin = function (route) {
     };
 
     (async () => {
+      try {
       const res = await B.fetchAdminProducts();
       rawRemoteCount = res.ok ? res.rawCount : 0;
       allProds = res.ok && res.products.length ? res.products : window.DSStore.getProducts();
@@ -633,6 +689,10 @@ window.DSViewHooks.admin = function (route) {
         toast(`Imported ${imp.count} products to Supabase!`);
         window.DSApp.renderRoute();
       });
+      } catch (prodErr) {
+        console.error('Admin Products tab recovered:', prodErr);
+        if (body) body.innerHTML = A.renderAdminErrorCard(prodErr?.message);
+      }
     })();
     return;
   }
@@ -754,5 +814,10 @@ window.DSViewHooks.admin = function (route) {
       }));
     };
     loadResellers();
+  }
+  } catch (err) {
+    console.error('Admin hook recovered:', err);
+    const body = document.getElementById('admTabBody') || document.getElementById('admMainArea');
+    if (body) body.innerHTML = A.renderAdminErrorCard(err?.message);
   }
 };
