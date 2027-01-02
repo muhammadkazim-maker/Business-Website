@@ -119,6 +119,7 @@ window.DSUI = (function () {
     const seg1 = route?.segments?.[1] || '';
     const navItems = window.MFCBackend?.getOrderedNavItems?.() || window.DSConfig.navItems || [];
     const isSignedIn = Boolean(window.MFCBackend?.user);
+    const isApprovedReseller = Boolean(window.MFCBackend?.isApprovedReseller?.());
 
     return `
       <header class="mfc-header-wrap" id="siteHeader">
@@ -137,35 +138,35 @@ window.DSUI = (function () {
               </nav>
             </div>
 
+            <div class="mfc-search-slot">
+              <div class="mfc-search-pill" id="mfcSearchPill" role="search">
+                <span class="mfc-search-icon" aria-hidden="true">${I().get('search', 16)}</span>
+                <input
+                  type="search"
+                  id="mfcSearchInput"
+                  class="mfc-search-input"
+                  placeholder="Search Hijabs, Perfumes, Food, Books..."
+                  autocomplete="off"
+                  aria-label="Search Mahdi Flourish Collection"
+                />
+                <button type="button" class="mfc-search-clear" id="mfcSearchClear" aria-label="Close search" hidden>
+                  ${I().get('x', 15)}
+                </button>
+              </div>
+            </div>
+
             <div class="header-utils header-utils-two">
               <button type="button" class="icon-action header-cart-btn" id="openCartBtn" aria-label="My Cart">
                 ${I().get('bag', 17)}
                 <span class="my-cart-label">My Cart</span>
                 <span class="icon-badge header-cart-badge" id="hdrCartBadge">${summary.count}</span>
               </button>
-              <a href="${isSignedIn ? '#/account' : '#/account?tab=signin'}" class="icon-action header-account-btn" aria-label="${isSignedIn ? 'My Profile' : 'Sign In'}">
+              <a href="${isSignedIn ? '#/account' : '#/account?tab=signin'}" class="icon-action header-account-btn${isApprovedReseller ? ' is-reseller' : ''}" aria-label="${isSignedIn ? 'My Profile' : 'Sign In'}">
                 ${I().get('user', 17)}
                 <span class="header-account-label">${isSignedIn ? 'My Profile' : 'Sign In'}</span>
+                ${isApprovedReseller ? `<span class="mfc-reseller-micro-tag" aria-label="Verified Reseller">Reseller</span>` : ''}
               </a>
-              ${window.MFCBackend?.isApprovedReseller?.() ? `<span class="mfc-hdr-reseller-pill" title="Approved Wholesale Reseller">Verified Reseller</span>` : ''}
               <button type="button" class="icon-action mobile-only" id="openMobileMenuBtn" aria-label="Menu">${I().get('menu', 20)}</button>
-            </div>
-          </div>
-
-          <div class="mfc-search-row">
-            <div class="mfc-search-pill" id="mfcSearchPill" role="search">
-              <span class="mfc-search-icon" aria-hidden="true">${I().get('search', 16)}</span>
-              <input
-                type="search"
-                id="mfcSearchInput"
-                class="mfc-search-input"
-                placeholder="Search Hijabs, Books, Perfumes, Cosmetics, Food, Dresses, Tabarrukat, Bags, Banners..."
-                autocomplete="off"
-                aria-label="Search Mahdi Flourish Collection"
-              />
-              <button type="button" class="mfc-search-clear" id="mfcSearchClear" aria-label="Close search" hidden>
-                ${I().get('x', 15)}
-              </button>
             </div>
           </div>
         </div>

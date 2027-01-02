@@ -152,10 +152,11 @@ window.DSApp = (function () {
 
     const cats = window.DSConfig?.categories || [];
     if (catsEl) {
-      catsEl.innerHTML = [
-        `<button type="button" class="mfc-search-cat-pill${searchSelectedCat === 'all' ? ' active' : ''}" data-search-cat="all">All Departments</button>`,
-        ...cats.map((c) => `<button type="button" class="mfc-search-cat-pill${searchSelectedCat === c.id ? ' active' : ''}" data-search-cat="${UI.esc(c.id)}">${UI.esc(c.name)}</button>`)
-      ].join('');
+      const catButtons = [
+        `<button type="button" class="mfc-search-cat-pill${searchSelectedCat === 'all' ? ' active' : ''}" data-search-cat="all" style="--sd:0ms">All Departments</button>`,
+        ...cats.map((c, i) => `<button type="button" class="mfc-search-cat-pill${searchSelectedCat === c.id ? ' active' : ''}" data-search-cat="${UI.esc(c.id)}" style="--sd:${Math.min(i + 1, 9) * 22}ms">${UI.esc(c.name)}</button>`)
+      ];
+      catsEl.innerHTML = catButtons.join('');
     }
 
     const term = String(q || '').trim().toLowerCase();
@@ -194,6 +195,9 @@ window.DSApp = (function () {
           <button type="button" class="btn btn-outline btn-sm" id="mfcSearchResetBtn">Clear Filters</button>
         </div>`;
     out.querySelectorAll('.reveal').forEach((el) => el.classList.add('reveal-visible'));
+    out.querySelectorAll('.prod-card').forEach((card, i) => {
+      card.style.setProperty('--sd', `${Math.min(i, 9) * 22}ms`);
+    });
     document.getElementById('mfcSearchResetBtn')?.addEventListener('click', () => {
       searchSelectedCat = 'all';
       const inp = document.getElementById('mfcSearchInput');
