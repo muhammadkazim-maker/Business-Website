@@ -1029,16 +1029,8 @@ window.DSViewHooks.admin = function (route) {
     };
 
     const syncDomOrder = () => {
-      const grid = document.querySelector('.mfc-adm-live-frame .collections-grid');
-      if (grid) {
-        workingOrder.forEach((slug, i) => {
-          const tile = grid.querySelector(`[data-cat-drag="${slug}"]`);
-          if (tile) {
-            grid.appendChild(tile);
-            const b = tile.querySelector('.col-tile-drag-badge');
-            if (b) b.textContent = `#${i + 1} · Drag`;
-          }
-        });
+      if (typeof window.__mfcRefreshCollectionsCarousel === 'function') {
+        window.__mfcRefreshCollectionsCarousel(workingOrder);
       }
       const sectionsHost = document.querySelector('.mfc-adm-live-frame #explore-collections')?.parentElement;
       if (sectionsHost) {

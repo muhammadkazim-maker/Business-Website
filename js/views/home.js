@@ -27,7 +27,7 @@ window.DSViews.home = function () {
   const allBands = [
     { id: 'hijab',      name: 'Hijab',      dark: false, secImg: 'assets/images/section-bg-hijab.jpg',      shade: 'linear-gradient(180deg, rgba(4, 52, 44, 0.78) 0%, rgba(10, 76, 66, 0.65) 50%, rgba(3, 38, 32, 0.82) 100%)',  tileImg: 'assets/images/cat-hijab.svg',      tileScrim: 'linear-gradient(135deg, rgba(6, 56, 47, 0.74) 0%, rgba(12, 34, 30, 0.56) 100%)', bg: '#04342C', head: '#063B32', text: '#1E4D44', accent: '#064E43', cardPrice: '#064E43', boxBg: '#064E43',                                         boxInk: '#FAF8F3', boxBorder: 'rgba(200, 162, 74, 0.55)',  sub: 'Breathable chiffon, jersey & matte silk wraps with graceful drape.' },
     { id: 'books',      name: 'Books',      dark: false, secImg: 'assets/images/section-bg-books.jpg',      shade: 'linear-gradient(180deg, rgba(44, 28, 12, 0.78) 0%, rgba(78, 50, 20, 0.65) 50%, rgba(32, 20, 8, 0.82) 100%)',  tileImg: 'assets/images/cat-books.jpg',      tileScrim: 'linear-gradient(135deg, rgba(46, 28, 12, 0.72) 0%, rgba(28, 19, 12, 0.56) 100%)', bg: '#2C1C0C', head: '#3A2611', text: '#5A4024', accent: '#8B5E1A', cardPrice: '#6F4910', boxBg: '#3B2412',                                         boxInk: '#FAF3E3', boxBorder: 'rgba(200, 157, 82, 0.55)',  sub: 'Enriching Islamic literature, duas, reflections & young readers.' },
-    { id: 'cosmetics',  name: 'Cosmetics',  dark: false, secImg: 'assets/images/section-bg-cosmetics.jpg',  shade: 'linear-gradient(180deg, rgba(58, 22, 34, 0.78) 0%, rgba(92, 38, 54, 0.65) 50%, rgba(42, 14, 24, 0.82) 100%)',  tileImg: 'assets/images/cat-cosmetics.svg',  tileScrim: 'linear-gradient(135deg, rgba(72, 24, 38, 0.74) 0%, rgba(40, 18, 26, 0.56) 100%)', bg: '#3A1622', head: '#4B1C28', text: '#6E3342', accent: '#963F55', cardPrice: '#7A2D41', boxBg: '#5C1E31',                                         boxInk: '#FFF5F7', boxBorder: 'rgba(224, 168, 180, 0.55)', sub: 'Botanical mists, soft tints & gentle everyday beauty essentials.' },
+    { id: 'cosmetics',  name: 'Cosmetics',  dark: false, secImg: 'assets/images/section-bg-cosmetics.jpg',  shade: 'linear-gradient(180deg, rgba(58, 22, 34, 0.78) 0%, rgba(92, 38, 54, 0.65) 50%, rgba(42, 14, 24, 0.82) 100%)',  tileImg: 'assets/images/cat-cosmetics.svg',  tileScrim: 'linear-gradient(135deg, rgba(72, 24, 38, 0.74) 0%, rgba(40, 18, 26, 0.56) 100%)', bg: '#3A1622', head: '#4B1C28', text: '#6E3342', accent: '#963F55', cardPrice: '#7A2D41', boxBg: '#5C1E31',                                         boxInk: '#FFF5F7', boxBorder: 'rgba(224, 168, 180, 0.55)', sub: 'Botanical shampoos, artisan soaps, hair oils & daily personal care.' },
     { id: 'perfumes',   name: 'Perfumes',   dark: true,  secImg: 'assets/images/perfumes-showroom-21x9.jpg',   shade: 'linear-gradient(180deg, rgba(22, 10, 32, 0.80) 0%, rgba(42, 20, 56, 0.66) 50%, rgba(16, 8, 24, 0.84) 100%)',   tileImg: 'assets/images/world-perfume.jpg',  tileScrim: 'linear-gradient(135deg, rgba(24, 12, 34, 0.74) 0%, rgba(16, 12, 22, 0.56) 100%)', bg: '#160A20', head: '#FAF6EE', text: 'rgba(250, 246, 238, 0.82)', accent: '#DFBE75', cardPrice: '#4B2D4E', boxBg: 'linear-gradient(135deg, #E8CA82 0%, #CFA34E 100%)', boxInk: '#1B1024', boxBorder: 'rgba(255, 245, 220, 0.5)',  sub: 'Long-lasting Eau de Parfum, attar oils & 2ml discovery vials.' },
     { id: 'food-items', name: 'Food Items', dark: false, secImg: 'assets/images/section-bg-food-items.jpg', shade: 'linear-gradient(180deg, rgba(22, 38, 18, 0.78) 0%, rgba(42, 62, 30, 0.65) 50%, rgba(16, 28, 12, 0.82) 100%)',  tileImg: 'assets/images/world-food.jpg',     tileScrim: 'linear-gradient(135deg, rgba(26, 44, 22, 0.72) 0%, rgba(18, 28, 16, 0.56) 100%)', bg: '#162612', head: '#1F331A', text: '#384E32', accent: '#2E4A26', cardPrice: '#2E4A26', boxBg: '#243B1F',                                         boxInk: '#F9F6EC', boxBorder: 'rgba(212, 164, 70, 0.55)',  sub: 'Raw Sidr honey, crimson saffron, kahwa, olive oil & royal dates.' },
     { id: 'dresses',    name: 'Dresses',    dark: false, secImg: 'assets/images/section-bg-dresses.jpg',    shade: 'linear-gradient(180deg, rgba(60, 26, 14, 0.78) 0%, rgba(98, 46, 26, 0.65) 50%, rgba(42, 18, 10, 0.82) 100%)',  tileImg: 'assets/images/cat-dresses.svg',    tileScrim: 'linear-gradient(135deg, rgba(74, 32, 18, 0.74) 0%, rgba(42, 20, 14, 0.56) 100%)', bg: '#3C1A0E', head: '#4A2314', text: '#6B3C29', accent: '#944B2A', cardPrice: '#7B3A1D', boxBg: '#5E2716',                                         boxInk: '#FDF5EE', boxBorder: 'rgba(223, 166, 123, 0.55)', sub: 'Tailored modest dresses, flowing abayas & breathable kurtas.' },
@@ -40,18 +40,26 @@ window.DSViews.home = function () {
   const categoryBands = savedOrder.map((id) => byBandId.get(id)).filter(Boolean);
   const isAdminDrag = Boolean(window.MFCBackend?.isAdmin?.() && document.body.classList.contains('is-admin-portal'));
 
-  const showcaseTilesHTML = categoryBands.map((band, idx) => {
+  const cfCardsHTML = categoryBands.map((band, idx) => {
+    const n = categoryBands.length;
+    let d = ((idx % n) + n) % n;
+    if (d > n / 2) d -= n;
+    const offsetAttr = d === 0 ? '0' : d === -1 ? '-1' : d === 1 ? '1' : d === -2 ? '-2' : d === 2 ? '2' : (d < 0 ? 'hidden-l' : 'hidden-r');
     return `
-      <a href="#/shop/${esc(band.id)}" class="col-tile reveal${isAdminDrag ? ' is-draggable' : ''}" ${isAdminDrag ? `draggable="true" data-cat-drag="${esc(band.id)}"` : ''} style="--tile-scrim:${band.tileScrim};--tile-fallback:${band.boxBg};" aria-label="Explore ${esc(band.name)}">
-        <img class="col-tile-bg" src="${esc(band.tileImg)}" alt="" loading="lazy" decoding="async" />
-        <span class="col-tile-scrim" aria-hidden="true"></span>
-        <span class="col-tile-frame" aria-hidden="true"></span>
+      <a href="#/shop/${esc(band.id)}" class="cf-card${d === 0 ? ' is-center' : ''}${isAdminDrag ? ' is-draggable' : ''}" data-cf-idx="${idx}" data-cf-slug="${esc(band.id)}" data-offset="${offsetAttr}" ${isAdminDrag ? `draggable="true" data-cat-drag="${esc(band.id)}"` : ''} aria-label="Explore ${esc(band.name)}">
+        <img class="cf-card-bg" src="${esc(band.secImg)}" alt="${esc(band.name)} collection" loading="lazy" decoding="async" draggable="false" />
+        <span class="cf-card-scrim" aria-hidden="true"></span>
         ${isAdminDrag ? `<span class="col-tile-drag-badge" aria-hidden="true">#${idx + 1} · Drag</span>` : ''}
-        <div class="col-tile-content">
-          <h3 class="col-tile-title">${esc(band.name)}</h3>
+        <div class="cf-card-body">
+          <h3 class="cf-card-title">${esc(band.name)}</h3>
+          <p class="cf-card-sub">${esc(band.sub)}</p>
+          <span class="cf-card-cta">Explore ${I.get('arrow-right', 13)}</span>
         </div>
       </a>`;
   }).join('');
+
+  const cfDotsHTML = categoryBands.map((band, idx) => `
+    <button type="button" class="cf-dot${idx === 0 ? ' active' : ''}" data-cf-dot="${idx}" role="tab" aria-label="Show ${esc(band.name)}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>`).join('');
 
   const bandsHTML = categoryBands.map((band) => {
     const items = products.filter((p) => p && p.category === band.id).slice(0, 12);
@@ -115,7 +123,7 @@ window.DSViews.home = function () {
       </div>
     </section>
 
-    <!-- Explore Our Collections (3×3 Blurred-Photo Category Grid) -->
+    <!-- Explore Our Collections (Luxury 3D Coverflow Stacked Category Carousel) -->
     <section class="collections-showcase" id="explore-collections" aria-labelledby="exploreCollectionsTitle">
       <div class="container">
         <div class="collections-head reveal">
@@ -123,8 +131,19 @@ window.DSViews.home = function () {
           <h2 class="collections-title" id="exploreCollectionsTitle">Explore Our Collections</h2>
           <span class="collections-rule" aria-hidden="true"></span>
         </div>
-        <div class="collections-grid">
-          ${showcaseTilesHTML}
+      </div>
+      <div class="cf-carousel" id="cfCarousel" aria-roledescription="carousel" aria-label="Explore Our Collections 3D Carousel">
+        <div class="cf-stage">
+          <div class="cf-track" id="cfTrack">
+            ${cfCardsHTML}
+          </div>
+        </div>
+        <div class="cf-controls">
+          <button type="button" class="cf-arrow" id="cfPrevBtn" aria-label="Previous collection">${I.get('chevron-left', 18)}</button>
+          <div class="cf-dots" id="cfDots" role="tablist" aria-label="Collection indicators">
+            ${cfDotsHTML}
+          </div>
+          <button type="button" class="cf-arrow" id="cfNextBtn" aria-label="Next collection">${I.get('chevron-right', 18)}</button>
         </div>
       </div>
     </section>
@@ -243,6 +262,140 @@ window.DSViewHooks.home = function () {
     });
 
     startTimer();
+  }
+
+  // Luxury 3D Coverflow Stacked Category Carousel (2s auto-swipe, touch & mouse, leak-free)
+  window.DSApp?.stopCollectionsCarousel?.();
+  const cfCarousel = document.getElementById('cfCarousel');
+  const cfTrack = document.getElementById('cfTrack');
+  if (cfCarousel && cfTrack) {
+    let cards = [...cfTrack.querySelectorAll('.cf-card')];
+    const dots = [...document.querySelectorAll('#cfDots .cf-dot')];
+    let activeIdx = 0;
+    let isHovered = false;
+    let isTouching = false;
+
+    const getCircularOffset = (idx, active, total) => {
+      let d = ((idx - active) % total + total) % total;
+      if (d > total / 2) d -= total;
+      return d;
+    };
+
+    const applyOffsets = () => {
+      cards = [...cfTrack.querySelectorAll('.cf-card')];
+      const total = cards.length;
+      if (!total) return;
+      if (activeIdx >= total) activeIdx = 0;
+      cards.forEach((card, i) => {
+        card.dataset.cfIdx = String(i);
+        const d = getCircularOffset(i, activeIdx, total);
+        const off = d === 0 ? '0' : d === -1 ? '-1' : d === 1 ? '1' : d === -2 ? '-2' : d === 2 ? '2' : (d < 0 ? 'hidden-l' : 'hidden-r');
+        card.setAttribute('data-offset', off);
+        card.classList.toggle('is-center', d === 0);
+        card.setAttribute('aria-current', d === 0 ? 'true' : 'false');
+        const badge = card.querySelector('.col-tile-drag-badge');
+        if (badge) badge.textContent = `#${i + 1} · Drag`;
+      });
+      dots.forEach((dot, i) => {
+        const isAct = i === activeIdx;
+        dot.classList.toggle('active', isAct);
+        dot.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+    };
+
+    const stopAuto = () => {
+      if (window.__mfcCollectionsTimer) {
+        clearInterval(window.__mfcCollectionsTimer);
+        window.__mfcCollectionsTimer = null;
+      }
+    };
+
+    const startAuto = () => {
+      stopAuto();
+      if (document.hidden || isHovered || isTouching || cards.length < 2) return;
+      window.__mfcCollectionsTimer = setInterval(() => {
+        if (!document.hidden && !isHovered && !isTouching && document.getElementById('cfTrack')) {
+          activeIdx = (activeIdx + 1) % cards.length;
+          applyOffsets();
+        }
+      }, 2000);
+    };
+
+    const goTo = (nextIdx, resetTimer = true) => {
+      const total = cards.length;
+      if (!total) return;
+      activeIdx = ((nextIdx % total) + total) % total;
+      applyOffsets();
+      if (resetTimer) startAuto();
+    };
+
+    // Click side card -> slide to center; click active center card -> navigate to #/shop/<slug>
+    cfTrack.addEventListener('click', (e) => {
+      const card = e.target.closest('.cf-card');
+      if (!card) return;
+      const idx = Number(card.dataset.cfIdx);
+      if (Number.isNaN(idx)) return;
+      if (idx !== activeIdx) {
+        e.preventDefault();
+        goTo(idx, true);
+      }
+    });
+
+    document.getElementById('cfPrevBtn')?.addEventListener('click', () => goTo(activeIdx - 1, true));
+    document.getElementById('cfNextBtn')?.addEventListener('click', () => goTo(activeIdx + 1, true));
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = Number(dot.dataset.cfDot);
+        if (!Number.isNaN(idx)) goTo(idx, true);
+      });
+    });
+
+    // Pause on desktop hover
+    cfCarousel.addEventListener('mouseenter', () => { isHovered = true; stopAuto(); });
+    cfCarousel.addEventListener('mouseleave', () => { isHovered = false; startAuto(); });
+
+    // Native touch-swipe (threshold >= 36px) + pause during touch
+    let touchStartX = 0;
+    let touchStartY = 0;
+    cfCarousel.addEventListener('touchstart', (e) => {
+      isTouching = true;
+      stopAuto();
+      touchStartX = e.touches?.[0]?.clientX || 0;
+      touchStartY = e.touches?.[0]?.clientY || 0;
+    }, { passive: true });
+    cfCarousel.addEventListener('touchend', (e) => {
+      const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+      const dy = (e.changedTouches?.[0]?.clientY || 0) - touchStartY;
+      isTouching = false;
+      if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+        goTo(dx < 0 ? activeIdx + 1 : activeIdx - 1, true);
+      } else {
+        startAuto();
+      }
+    }, { passive: true });
+    cfCarousel.addEventListener('touchcancel', () => { isTouching = false; startAuto(); }, { passive: true });
+
+    // Pause when browser tab is hidden
+    const onCfVis = () => {
+      if (document.hidden) stopAuto();
+      else if (document.getElementById('cfTrack')) startAuto();
+    };
+    window.__mfcCollectionsVisHandler = onCfVis;
+    document.addEventListener('visibilitychange', onCfVis);
+
+    // Expose live refresh hook for Admin Portal drag-and-drop category reordering
+    window.__mfcRefreshCollectionsCarousel = (newOrder) => {
+      if (!Array.isArray(newOrder)) { applyOffsets(); return; }
+      newOrder.forEach((slug) => {
+        const el = cfTrack.querySelector(`[data-cf-slug="${slug}"]`);
+        if (el) cfTrack.appendChild(el);
+      });
+      activeIdx = 0;
+      applyOffsets();
+    };
+
+    applyOffsets();
+    startAuto();
   }
 
   document.getElementById('newsletterForm')?.addEventListener('submit', (e) => {

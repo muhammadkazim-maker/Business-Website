@@ -33,6 +33,18 @@ window.DSApp = (function () {
     }
   }
 
+  function stopCollectionsCarousel() {
+    if (window.__mfcCollectionsTimer) {
+      clearInterval(window.__mfcCollectionsTimer);
+      window.__mfcCollectionsTimer = null;
+    }
+    if (window.__mfcCollectionsVisHandler) {
+      document.removeEventListener('visibilitychange', window.__mfcCollectionsVisHandler);
+      window.__mfcCollectionsVisHandler = null;
+    }
+    window.__mfcRefreshCollectionsCarousel = null;
+  }
+
   function hasOpenOverlay() {
     return ['cartDrawer', 'dsModal', 'searchOverlay', 'mobileMenu'].some((id) =>
       document.getElementById(id)?.classList.contains('open')
@@ -368,6 +380,7 @@ window.DSApp = (function () {
   function renderRoute() {
     try {
       stopHeroSlider();
+      stopCollectionsCarousel();
       closeSearchMode(false, true);
       window.DSI18n.applyDocumentDirection();
       Router.normalizePathname?.();
@@ -678,5 +691,5 @@ window.DSApp = (function () {
     });
   });
 
-  return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, initScrollReveal };
+  return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, stopCollectionsCarousel, initScrollReveal };
 })();

@@ -3792,3 +3792,274 @@ body.is-admin-portal .mfc-scroll-progress { display: none !important; }
   vertical-align: middle;
   margin-inline-start: 4px;
 }
+
+/* ==========================================================================
+   Luxury 3D Coverflow Stacked Category Carousel (#explore-collections)
+   - GPU-only transform / opacity / filter at 60fps
+   - Desktop >= 1024px: 5-card stack (-2, -1, 0, +1, +2)
+   - Tablet & Mobile < 1024px: balanced 3-card stack (-1, 0, +1), 0px overflow
+   ========================================================================== */
+.cf-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 6px 0 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cf-stage {
+  position: relative;
+  width: 100%;
+  height: 316px;
+  overflow: hidden;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+.cf-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cf-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(234px, 74vw, 286px);
+  height: 286px;
+  border-radius: 19px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: #0F221E;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(4, 22, 18, 0.24);
+  text-decoration: none;
+  will-change: transform, opacity;
+  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease, filter 450ms ease, border-color 350ms ease, box-shadow 450ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cf-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+}
+.cf-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 18, 15, 0.08) 0%, rgba(6, 18, 15, 0.24) 44%, rgba(5, 16, 14, 0.88) 100%);
+  pointer-events: none;
+}
+.cf-card-body {
+  position: relative;
+  z-index: 2;
+  padding: 18px 18px 20px;
+  color: #FAF8F4;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.cf-card-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 4.2vw, 1.95rem);
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.08;
+  margin: 0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+.cf-card-sub {
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: rgba(250, 248, 244, 0.86);
+  margin: 0;
+  max-width: 92%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cf-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(212, 175, 95, 0.18);
+  border: 1px solid rgba(212, 175, 95, 0.65);
+  color: #F4DC96;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 320ms ease, transform 320ms ease;
+}
+
+/* 3D Coverflow Position States (Mobile-First 3-Card Stack, zero negative Z for reliable hit-testing) */
+.cf-card[data-offset="0"] {
+  z-index: 5;
+  opacity: 1;
+  pointer-events: auto;
+  filter: brightness(1);
+  border: 1.5px solid rgba(212, 175, 95, 0.78);
+  box-shadow: 0 24px 54px rgba(4, 24, 20, 0.34), 0 0 0 1px rgba(212, 175, 95, 0.2);
+  transform: translate3d(-50%, -50%, 0) perspective(1200px) scale(1) rotateY(0deg);
+}
+.cf-card[data-offset="0"] .cf-card-cta {
+  opacity: 1;
+  transform: translateY(0);
+}
+.cf-card:not([data-offset="0"]) .cf-card-body {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.cf-card[data-offset="0"] .cf-card-body {
+  opacity: 1;
+  transition: opacity 340ms ease 80ms;
+}
+.cf-card[data-offset="-1"] {
+  z-index: 4;
+  opacity: 0.92;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: brightness(0.75);
+  transform: translate3d(calc(-50% - 54%), -50%, 0) perspective(1200px) scale(0.84) rotateY(16deg);
+}
+.cf-card[data-offset="1"] {
+  z-index: 4;
+  opacity: 0.92;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: brightness(0.75);
+  transform: translate3d(calc(-50% + 54%), -50%, 0) perspective(1200px) scale(0.84) rotateY(-16deg);
+}
+.cf-card[data-offset="-2"],
+.cf-card[data-offset="hidden-l"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  filter: brightness(0.6);
+  transform: translate3d(calc(-50% - 92%), -50%, 0) perspective(1200px) scale(0.66) rotateY(24deg);
+}
+.cf-card[data-offset="2"],
+.cf-card[data-offset="hidden-r"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  filter: brightness(0.6);
+  transform: translate3d(calc(-50% + 92%), -50%, 0) perspective(1200px) scale(0.66) rotateY(-24deg);
+}
+.cf-card.is-draggable { cursor: grab; }
+.cf-card.is-dragging { opacity: 0.5 !important; }
+.cf-card.is-drop-target { border-color: #DFBE75 !important; box-shadow: 0 0 0 3px rgba(200, 162, 74, 0.5) !important; }
+
+/* Tablet (640px – 1023px): Crisp 3-Card Stack */
+@media (min-width: 640px) {
+  .cf-stage { height: 392px; }
+  .cf-card { width: 332px; height: 356px; border-radius: 20px; }
+  .cf-card-body { padding: 22px 22px 24px; }
+  .cf-card-title { font-size: 2rem; }
+  .cf-card-sub { font-size: 0.82rem; }
+  .cf-card[data-offset="-1"] { transform: translate3d(calc(-50% - 68%), -50%, 0) perspective(1200px) scale(0.84) rotateY(16deg); }
+  .cf-card[data-offset="1"]  { transform: translate3d(calc(-50% + 68%), -50%, 0) perspective(1200px) scale(0.84) rotateY(-16deg); }
+}
+
+/* Desktop (>= 1024px): Full 5-Card 3D Coverflow Stack (-2, -1, 0, +1, +2) */
+@media (min-width: 1024px) {
+  .cf-stage { height: 452px; }
+  .cf-card { width: 382px; height: 404px; border-radius: 20px; }
+  .cf-card-title { font-size: 2.2rem; }
+  .cf-card-sub { font-size: 0.86rem; }
+  .cf-card[data-offset="-1"] {
+    opacity: 0.92;
+    transform: translate3d(calc(-50% - 69%), -50%, 0) perspective(1200px) scale(0.84) rotateY(16deg);
+  }
+  .cf-card[data-offset="1"] {
+    opacity: 0.92;
+    transform: translate3d(calc(-50% + 69%), -50%, 0) perspective(1200px) scale(0.84) rotateY(-16deg);
+  }
+  .cf-card[data-offset="-2"] {
+    z-index: 3;
+    opacity: 0.75;
+    pointer-events: auto;
+    cursor: pointer;
+    filter: brightness(0.68);
+    transform: translate3d(calc(-50% - 122%), -50%, 0) perspective(1200px) scale(0.70) rotateY(24deg);
+  }
+  .cf-card[data-offset="2"] {
+    z-index: 3;
+    opacity: 0.75;
+    pointer-events: auto;
+    cursor: pointer;
+    filter: brightness(0.68);
+    transform: translate3d(calc(-50% + 122%), -50%, 0) perspective(1200px) scale(0.70) rotateY(-24deg);
+  }
+  .cf-card[data-offset="hidden-l"] { transform: translate3d(calc(-50% - 155%), -50%, 0) perspective(1200px) scale(0.58) rotateY(28deg); }
+  .cf-card[data-offset="hidden-r"] { transform: translate3d(calc(-50% + 155%), -50%, 0) perspective(1200px) scale(0.58) rotateY(-28deg); }
+}
+
+/* Carousel Controls: Circular ‹ / › Buttons & 9 Gold-Emerald Dots */
+.cf-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 0 12px;
+}
+.cf-arrow {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(6, 78, 67, 0.25);
+  background: #FFFFFF;
+  color: #064E43;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(6, 78, 67, 0.12);
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 150ms ease;
+}
+.cf-arrow:hover {
+  background: #064E43;
+  color: #F4DC96;
+  border-color: #C8A24A;
+  transform: scale(1.06);
+}
+.cf-arrow:active { transform: scale(0.96); }
+.cf-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.cf-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(6, 78, 67, 0.24);
+  cursor: pointer;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+}
+.cf-dot.active {
+  width: 24px;
+  background: linear-gradient(90deg, #064E43 0%, #C8A24A 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-card, .cf-card-cta, .cf-dot { transition: none !important; }
+}
