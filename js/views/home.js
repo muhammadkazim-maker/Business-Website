@@ -148,6 +148,70 @@ window.DSViews.home = function () {
       </div>
     </section>
 
+    <!-- Deal of the Day Luxury Spotlight Banner (Zero-Egress from catalog_meta.deal_of_the_day) -->
+    ${(() => {
+      const dod = window.MFCBackend?.getDealOfTheDay?.();
+      if (!dod || dod.active !== true || !dod.title) return '';
+      const endMs = dod.ends_at ? Date.parse(dod.ends_at) : 0;
+      if (endMs && endMs <= Date.now()) return '';
+      const dodThemeMap = {
+        hijab:        'linear-gradient(135deg, #04322B 0%, #0A5A4D 100%)',
+        books:        'linear-gradient(135deg, #2B1A0B 0%, #573618 100%)',
+        cosmetics:    'linear-gradient(135deg, #3A1420 0%, #6E263B 100%)',
+        perfumes:     'linear-gradient(135deg, #170B22 0%, #331B45 100%)',
+        'food-items': 'linear-gradient(135deg, #162612 0%, #2E4A26 100%)',
+        dresses:      'linear-gradient(135deg, #3C180D 0%, #71321B 100%)',
+        tabarrukat:   'linear-gradient(135deg, #03261F 0%, #0A4D41 100%)',
+        bags:         'linear-gradient(135deg, #11171B 0%, #263138 100%)',
+        banners:      'linear-gradient(135deg, #06282E 0%, #0F4E59 100%)'
+      };
+      const dodBg = dodThemeMap[dod.category] || dodThemeMap.hijab;
+      const offerPKR = Number(dod.offer_price || 0);
+      const cmpPKR = Number(dod.compare_price || 0);
+      const discPct = cmpPKR > offerPKR && offerPKR > 0 ? Math.round(((cmpPKR - offerPKR) / cmpPKR) * 100) : 0;
+      const dodImg = dod.image_url ? (window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(dod.image_url, 800) : dod.image_url) : '';
+      const claimHref = dod.product_id ? `#/product/${esc(dod.product_id)}` : `#/shop/${esc(dod.category || 'hijab')}`;
+      return `
+        <section class="dod-section" id="dealOfTheDaySection" aria-labelledby="dodTitle">
+          <div class="container">
+            <div class="dod-eyebrow-row reveal">
+              <span class="dod-hairline" aria-hidden="true"></span>
+              <span class="dod-eyebrow">Deal of the Day</span>
+              <span class="dod-hairline" aria-hidden="true"></span>
+            </div>
+            <div class="dod-card reveal" style="--dod-bg:${dodBg};">
+              <div class="dod-left">
+                <div class="dod-badges">
+                  <span class="dod-badge-gold">Deal of the Day</span>
+                  <span class="dod-limited">✦ Limited Time Offer ✦</span>
+                </div>
+                <h2 class="dod-title" id="dodTitle">${esc(dod.title)}</h2>
+                ${endMs ? `
+                  <div class="dod-timer" id="dodCountdown" data-ends-at="${esc(dod.ends_at)}" aria-label="Offer countdown timer">
+                    <div class="dod-tbox"><strong id="dodHrs">00</strong><span>HRS</span></div>
+                    <span class="dod-tsep">:</span>
+                    <div class="dod-tbox"><strong id="dodMin">00</strong><span>MIN</span></div>
+                    <span class="dod-tsep">:</span>
+                    <div class="dod-tbox"><strong id="dodSec">00</strong><span>SEC</span></div>
+                  </div>` : ''}
+                <div class="dod-price-row">
+                  <strong class="dod-offer-price tabular">Rs. ${offerPKR.toLocaleString('en-US')}</strong>
+                  ${cmpPKR > offerPKR ? `<span class="dod-compare-price tabular">Rs. ${cmpPKR.toLocaleString('en-US')}</span>` : ''}
+                  ${discPct > 0 ? `<span class="dod-disc-pill">-${discPct}% OFF</span>` : ''}
+                </div>
+                <div class="dod-cta-row">
+                  <a href="${claimHref}" class="btn dod-claim-btn">Claim Offer ${I.get('arrow-right', 16)}</a>
+                </div>
+                ${dod.note ? `<p class="dod-note">${esc(dod.note)}</p>` : ''}
+              </div>
+              <div class="dod-right">
+                ${dodImg ? `<div class="dod-photo-frame"><img src="${esc(dodImg)}" alt="${esc(dod.title)}" loading="lazy" decoding="async" /></div>` : ''}
+              </div>
+            </div>
+          </div>
+        </section>`;
+    })()}
+
     <!-- 9 Color-Graded Category Sections (2 Complete Rows of 6 Cards Each) -->
     ${bandsHTML}
 
@@ -407,6 +471,36 @@ window.DSViewHooks.home = function () {
 
     applyOffsets();
     startAuto();
+  }
+
+  // Deal of the Day Live Countdown Timer (cleared cleanly on route change)
+  window.DSApp?.stopDealTimer?.();
+  const dodEl = document.getElementById('dodCountdown');
+  if (dodEl && dodEl.dataset.endsAt) {
+    const endMs = Date.parse(dodEl.dataset.endsAt);
+    const hrsEl = document.getElementById('dodHrs');
+    const minEl = document.getElementById('dodMin');
+    const secEl = document.getElementById('dodSec');
+    const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    const tick = () => {
+      const diff = endMs - Date.now();
+      if (!document.getElementById('dodCountdown')) {
+        window.DSApp?.stopDealTimer?.();
+        return;
+      }
+      if (diff <= 0) {
+        window.DSApp?.stopDealTimer?.();
+        const secWrap = document.getElementById('dealOfTheDaySection');
+        if (secWrap) secWrap.remove();
+        return;
+      }
+      const totalSec = Math.floor(diff / 1000);
+      if (hrsEl) hrsEl.textContent = pad(totalSec / 3600);
+      if (minEl) minEl.textContent = pad((totalSec % 3600) / 60);
+      if (secEl) secEl.textContent = pad(totalSec % 60);
+    };
+    tick();
+    window.__mfcDealTimer = setInterval(tick, 1000);
   }
 
   document.getElementById('newsletterForm')?.addEventListener('submit', (e) => {

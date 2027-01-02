@@ -24,6 +24,7 @@ window.MFCBackend = (function () {
   let remoteProducts = null;
   let resellerPriceMap = new Map();
   let categoryOrder = [...DEFAULT_CAT_ORDER];
+  let dealOfTheDay = null;
   let catalogVersion = 1;
   let authInitialized = false;
   let authResolved = false;
@@ -87,13 +88,14 @@ window.MFCBackend = (function () {
     }
   }
 
-  function writeCatalogCache(version, order, products) {
+  function writeCatalogCache(version, order, products, deal = dealOfTheDay) {
     try {
       window.localStorage?.setItem(
         CATALOG_CACHE_KEY,
         JSON.stringify({
           version,
           category_order: sanitizeOrder(order),
+          deal_of_the_day: deal && typeof deal === 'object' ? deal : null,
           products: Array.isArray(products) ? products : [],
           cachedAt: Date.now()
         })
@@ -105,10 +107,11 @@ window.MFCBackend = (function () {
     try { window.localStorage?.removeItem(CATALOG_CACHE_KEY); } catch (_) {}
   }
 
-  // Hydrate cached category order immediately (zero flicker before network check)
+  // Hydrate cached category order & deal immediately (zero flicker before network check)
   (function hydrateOrder() {
     const c = readCatalogCache();
     if (c?.category_order) categoryOrder = sanitizeOrder(c.category_order);
+    if (c?.deal_of_the_day && typeof c.deal_of_the_day === 'object') dealOfTheDay = c.deal_of_the_day;
     if (typeof c?.version === 'number') catalogVersion = c.version;
     if (Array.isArray(c?.products) && c.products.length > 0) remoteProducts = c.products;
   })();
@@ -188,7 +191,7 @@ window.MFCBackend = (function () {
       try {
         const { data: meta, error: metaErr } = await sb
           .from('catalog_meta')
-          .select('version, category_order')
+          .select('version, category_order, deal_of_the_day')
           .eq('id', 1)
           .single();
 
@@ -206,10 +209,11 @@ window.MFCBackend = (function () {
         if (Array.isArray(meta.category_order) && meta.category_order.length) {
           categoryOrder = sanitizeOrder(meta.category_order);
         }
+        dealOfTheDay = meta.deal_of_the_day && typeof meta.deal_of_the_day === 'object' ? meta.deal_of_the_day : null;
 
         if (!forceRefresh && cache && cache.version === liveVersion && Array.isArray(cache.products) && cache.products.length > 0) {
           remoteProducts = cache.products;
-          writeCatalogCache(liveVersion, categoryOrder, remoteProducts);
+          writeCatalogCache(liveVersion, categoryOrder, remoteProducts, dealOfTheDay);
           return remoteProducts;
         }
 
@@ -683,6 +687,36 @@ window.MFCBackend = (function () {
     return { ok: true, version: catalogVersion, category_order: categoryOrder };
   }
 
+  function getDealOfTheDay() {
+    return dealOfTheDay && typeof dealOfTheDay === 'object' ? dealOfTheDay : null;
+  }
+
+  async function saveDealOfTheDay(dealObj) {
+    const sb = getClient();
+    if (!sb || !isAdmin()) return { ok: false, error: 'Admin access required.' };
+    const clean = dealObj && typeof dealObj === 'object' ? {
+      active: Boolean(dealObj.active),
+      product_id: dealObj.product_id ? String(dealObj.product_id) : '',
+      category: String(dealObj.category || 'perfumes'),
+      title: String(dealObj.title || '').trim(),
+      offer_price: Math.max(0, Number(dealObj.offer_price || 0)),
+      compare_price: Math.max(0, Number(dealObj.compare_price || 0)),
+      image_url: String(dealObj.image_url || '').trim(),
+      note: String(dealObj.note || '').trim(),
+      ends_at: dealObj.ends_at ? String(dealObj.ends_at) : ''
+    } : null;
+    const nextVersion = Number(catalogVersion || 1) + 1;
+    const { error } = await sb
+      .from('catalog_meta')
+      .update({ version: nextVersion, deal_of_the_day: clean })
+      .eq('id', 1);
+    if (error) return { ok: false, error: error.message || 'Could not save Deal of the Day.' };
+    catalogVersion = nextVersion;
+    dealOfTheDay = clean;
+    writeCatalogCache(catalogVersion, categoryOrder, remoteProducts || [], dealOfTheDay);
+    return { ok: true, deal: clean, version: catalogVersion };
+  }
+
   async function saveCategoryOrder(nextOrder) {
     const sanitized = sanitizeOrder(nextOrder);
     const res = await bumpCatalogVersion(sanitized);
@@ -931,6 +965,8 @@ window.MFCBackend = (function () {
     createOrder,
     uploadToCloudinary,
     saveCategoryOrder,
+    getDealOfTheDay,
+    saveDealOfTheDay,
     fetchAdminProducts,
     fetchProductResellerPrice,
     saveProduct,

@@ -49,6 +49,13 @@ window.DSApp = (function () {
     window.__mfcRefreshCollectionsCarousel = null;
   }
 
+  function stopDealTimer() {
+    if (window.__mfcDealTimer) {
+      clearInterval(window.__mfcDealTimer);
+      window.__mfcDealTimer = null;
+    }
+  }
+
   function hasOpenOverlay() {
     return ['cartDrawer', 'dsModal', 'searchOverlay', 'mobileMenu'].some((id) =>
       document.getElementById(id)?.classList.contains('open')
@@ -385,6 +392,7 @@ window.DSApp = (function () {
     try {
       stopHeroSlider();
       stopCollectionsCarousel();
+      stopDealTimer();
       closeSearchMode(false, true);
       window.DSI18n.applyDocumentDirection();
       Router.normalizePathname?.();
@@ -421,6 +429,7 @@ window.DSApp = (function () {
 
       document.body.classList.toggle('is-home', isHome);
       document.body.classList.toggle('is-shop-hero', first === 'shop');
+      document.body.classList.toggle('is-product-page', first === 'product');
       document.body.classList.toggle('is-admin-portal', isAdminPortal);
       document.body.classList.toggle('is-inner', !hasFullBleedHero);
 
@@ -687,7 +696,7 @@ window.DSApp = (function () {
         return;
       }
       const nextOrderSig = (res?.categoryOrder || []).join(',');
-      if (res?.hasRemoteCatalog || nextOrderSig !== initialOrderSig) {
+      if (res?.hasRemoteCatalog || nextOrderSig !== initialOrderSig || Boolean(window.MFCBackend?.getDealOfTheDay?.())) {
         if (curFirst === '' || curFirst === 'shop' || curFirst === 'product') renderRoute();
       }
     }).catch(() => {
@@ -695,5 +704,5 @@ window.DSApp = (function () {
     });
   });
 
-  return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, stopCollectionsCarousel, initScrollReveal };
+  return { renderRoute, openCart, openSearch, openSearchMode, closeSearchMode, closeOverlays, stopHeroSlider, stopCollectionsCarousel, stopDealTimer, initScrollReveal };
 })();

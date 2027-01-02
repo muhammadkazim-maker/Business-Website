@@ -39,14 +39,19 @@ window.DSViews.product = function (route) {
     ? p.gallery
     : (Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : (p.image ? [p.image] : []));
   const gallery = rawGallery.map((u) => window.MFCBackend?.optimizeCloudinaryUrl ? window.MFCBackend.optimizeCloudinaryUrl(u, 1000) : u);
+  const brand = window.DSStore.getBrand();
+  const waNum = String(brand.whatsappNumber || '923000000000').replace(/\D/g, '');
+  const waInitialText = `Hello Mahdi Flourish Collection, I would like to order: ${p.name} (${v0PriceText}). Link: ${window.location.href}`;
+  const waInitialHref = `https://wa.me/${waNum}?text=${encodeURIComponent(waInitialText)}`;
 
   const related = window.DSStore.getProducts().filter((x) => x.id !== p.id && x.category === p.category).slice(0, 4);
   const fallbackRelated = related.length ? related : window.DSStore.getProducts().filter((x) => x.id !== p.id && x.isFeatured).slice(0, 4);
   const recent = s.recentlyViewed.filter((id) => id !== p.id).map((id) => window.DSStore.getProductById(id)).filter(Boolean).slice(0, 4);
 
   return `
+    <div class="pdp-page-wrap" data-pdp-theme="${esc(cat.id)}">
     <div class="container">
-      <nav style="font-size:0.76rem;color:var(--color-muted);padding-top:20px;" aria-label="Breadcrumb">
+      <nav class="pdp-breadcrumb" aria-label="Breadcrumb">
         <a href="#/">Home</a> / <a href="#/shop/${esc(cat.id)}">${esc(cat.name)}</a> / <span style="color:var(--color-charcoal);">${esc(p.name)}</span>
       </nav>
 
@@ -65,7 +70,7 @@ window.DSViews.product = function (route) {
         <div class="pdp-info">
           <div>
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-              <span class="badge badge-emerald">${esc(cat.name)}</span>
+              <span class="badge pdp-cat-badge">${esc(cat.name)}</span>
               <span id="pdpStockBadge" class="badge ${(v0.stock || 0) <= 0 ? 'badge-danger' : (v0.stock || 0) <= 5 ? 'badge-gold' : 'badge-success'}">
                 ${(v0.stock || 0) <= 0 ? esc(T('product.outOfStock')) : (v0.stock || 0) <= 5 ? `${esc(T('product.lowStock'))} (${v0.stock})` : esc(T('product.inStock'))}
               </span>
@@ -75,8 +80,8 @@ window.DSViews.product = function (route) {
             ${pdpDescription && pdpDescription !== pdpSubtitle ? `<p style="margin-top:10px;color:var(--color-charcoal-muted);font-size:0.94rem;line-height:1.62;">${esc(pdpDescription)}</p>` : ''}
           </div>
 
-          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
-            <strong id="pdpPrice" class="tabular" style="font-size:1.7rem;color:var(--color-emerald);">${esc(v0PriceText)}</strong>
+          <div class="pdp-price-row">
+            <strong id="pdpPrice" class="tabular pdp-accent-price">${esc(v0PriceText)}</strong>
             <span id="pdpCompare" class="prod-compare tabular">${v0ComparePKR > v0RetailPKR ? esc(Cur.formatPKR(v0ComparePKR)) : ''}</span>
             <span id="pdpDisc" class="prod-disc" ${v0DiscPct > 0 ? '' : 'hidden'}>${v0DiscPct > 0 ? `-${v0DiscPct}%` : ''}</span>
             <span id="pdpSku" style="font-size:0.74rem;color:var(--color-muted);margin-inline-start:auto;">SKU: ${esc(v0.sku || '')}</span>
@@ -101,18 +106,24 @@ window.DSViews.product = function (route) {
           <div>
             <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Select Option</div>
             <div class="variant-row">
-              ${p.variants.map((v, i) => `<button type="button" class="variant-pill${i === 0 ? ' active' : ''}" data-pdp-var="${esc(v.id)}">${esc(v.label)}</button>`).join('')}
+              ${p.variants.map((v, i) => `<button type="button" class="variant-pill pdp-var-pill${i === 0 ? ' active' : ''}" data-pdp-var="${esc(v.id)}">${esc(v.label)}</button>`).join('')}
             </div>
           </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-            <div class="qty-box" style="height:44px;">
-              <button type="button" id="pdpQtyDec">${I.get('minus', 14)}</button>
-              <span id="pdpQtyVal">1</span>
-              <button type="button" id="pdpQtyInc">${I.get('plus', 14)}</button>
+          <div class="pdp-cta-stack">
+            <div class="pdp-qty-row">
+              <div class="qty-box" style="height:44px;">
+                <button type="button" id="pdpQtyDec">${I.get('minus', 14)}</button>
+                <span id="pdpQtyVal">1</span>
+                <button type="button" id="pdpQtyInc">${I.get('plus', 14)}</button>
+              </div>
+              <button type="button" class="btn pdp-btn-cart-outline" id="pdpAddBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.addToCart'))}</button>
             </div>
-            <button type="button" class="btn btn-primary" style="flex:1;" id="pdpAddBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.addToCart'))}</button>
-            <button type="button" class="btn btn-gold" id="pdpBuyNowBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.buyNow'))}</button>
+            <button type="button" class="btn pdp-btn-buy-solid" id="pdpBuyNowBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.buyNow'))}</button>
+            <a href="${esc(waInitialHref)}" target="_blank" rel="noopener noreferrer" class="btn pdp-whatsapp-btn" id="pdpWhatsAppBtn">
+              ${I.get('message', 17)}
+              <span>Order Directly on WhatsApp</span>
+            </a>
           </div>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -179,9 +190,16 @@ window.DSViews.product = function (route) {
       ${recent.length ? `<section class="section" style="padding-top:0;"><div class="section-head reveal"><span class="eyebrow">History</span><h2 class="section-title">${esc(T('product.recentlyViewed'))}</h2></div><div class="product-grid">${recent.map(renderProductCard).join('')}</div></section>` : ''}
     </div>
 
-    <div class="sticky-buy-bar">
-      <div><div style="font-size:0.7rem;color:var(--color-muted);">${esc(p.name)}</div><strong class="tabular" id="stickyPrice">${esc(hasResellerBox ? Cur.formatPKR(v0EffectivePKR) : v0PriceText)}</strong></div>
-      <button type="button" class="btn btn-primary btn-sm" id="stickyAddBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.addToCart'))}</button>
+    <div class="sticky-buy-bar" role="region" aria-label="Quick purchase bar">
+      <div class="sticky-buy-price-wrap">
+        <span class="sticky-buy-label">${esc(p.name)}</span>
+        <strong class="tabular sticky-buy-price" id="stickyPrice">${esc(hasResellerBox ? Cur.formatPKR(v0EffectivePKR) : v0PriceText)}</strong>
+      </div>
+      <div class="sticky-buy-actions">
+        <button type="button" class="btn sticky-btn-cart" id="stickyAddBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.addToCart'))}</button>
+        <button type="button" class="btn sticky-btn-buy" id="stickyBuyBtn" ${(v0.stock || 0) <= 0 || restricted ? 'disabled' : ''}>${esc(T('product.buyNow'))}</button>
+      </div>
+    </div>
     </div>`;
 };
 
@@ -277,13 +295,22 @@ window.DSViewHooks.product = function (route) {
       badge.className = `badge ${(activeVar.stock || 0) <= 0 ? 'badge-danger' : (activeVar.stock || 0) <= 5 ? 'badge-gold' : 'badge-success'}`;
       badge.textContent = (activeVar.stock || 0) <= 0 ? 'Out of Stock' : (activeVar.stock || 0) <= 5 ? `Limited Stock (${activeVar.stock})` : 'In Stock';
     }
+    const waBtn = document.getElementById('pdpWhatsAppBtn');
+    if (waBtn) {
+      const waNum = String(Store.getBrand().whatsappNumber || '923000000000').replace(/\D/g, '');
+      const priceLabel = hasRes ? Cur.formatPKR(effPKR) : Cur.formatVariantPrice(activeVar);
+      const waText = `Hello Mahdi Flourish Collection, I would like to order: ${p.name} (${priceLabel}). Link: ${window.location.href}`;
+      waBtn.href = `https://wa.me/${waNum}?text=${encodeURIComponent(waText)}`;
+    }
     const disabled = (activeVar.stock || 0) <= 0 || restricted;
     const addBtn = document.getElementById('pdpAddBtn');
     const buyBtn = document.getElementById('pdpBuyNowBtn');
     const stAddBtn = document.getElementById('stickyAddBtn');
+    const stBuyBtn = document.getElementById('stickyBuyBtn');
     if (addBtn) addBtn.disabled = disabled;
     if (buyBtn) buyBtn.disabled = disabled;
     if (stAddBtn) stAddBtn.disabled = disabled;
+    if (stBuyBtn) stBuyBtn.disabled = disabled;
   }));
 
   document.getElementById('pdpQtyDec')?.addEventListener('click', () => {
@@ -307,6 +334,7 @@ window.DSViewHooks.product = function (route) {
   document.getElementById('pdpAddBtn')?.addEventListener('click', () => add(false));
   document.getElementById('stickyAddBtn')?.addEventListener('click', () => add(false));
   document.getElementById('pdpBuyNowBtn')?.addEventListener('click', () => add(true));
+  document.getElementById('stickyBuyBtn')?.addEventListener('click', () => add(true));
   document.getElementById('pdpShareBtn')?.addEventListener('click', () => {
     navigator.clipboard?.writeText(window.location.href).catch(() => {});
     window.DSUI.toast('Product link copied');

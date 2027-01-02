@@ -21,7 +21,7 @@
   function normalizePathname() {
     try {
       const pn = String(window.location.pathname || '');
-      const m = pn.match(/^(.*)\/admin(?:\/(storefront|products|orders|resellers))?\/?$/i);
+      const m = pn.match(/^(.*)\/admin(?:\/(storefront|products|orders|resellers|deal))?\/?$/i);
       if (m) {
         const basePath = (m[1] || '') + '/';
         const tab = (m[2] || '').toLowerCase();

@@ -827,7 +827,7 @@ window.MFCAdmin = (function () {
   }
 
   function resolveAdminTab(route) {
-    const valid = ['storefront', 'products', 'orders', 'resellers'];
+    const valid = ['storefront', 'products', 'orders', 'resellers', 'deal'];
     const seg1 = String(route?.segments?.[1] || '').toLowerCase();
     const qTab = String(route?.query?.get('tab') || '').toLowerCase();
     if (valid.includes(qTab)) return qTab;
@@ -888,6 +888,7 @@ window.DSViews.admin = function (route) {
     const adminEmail = B.profile?.email || B.user?.email || '';
     const navTabs = [
       ['storefront', 'globe', 'Live Storefront'],
+      ['deal', 'tag', 'Deal of the Day'],
       ['products', 'package', 'Products'],
       ['orders', 'truck', 'Orders'],
       ['resellers', 'users', 'Reseller Approvals']
@@ -898,9 +899,10 @@ window.DSViews.admin = function (route) {
         <div class="mfc-adm-order-head">
           <div>
             <strong>Category Display Order</strong>
-            <span>Drag chips or 3×3 tiles below (use ↑/↓ on mobile) to reorder Navbar, 3×3 Grid &amp; Homepage Sections</span>
+            <span>Drag chips or 3×3 tiles below (use ↑/↓ on mobile) to reorder Navbar, 3D Carousel &amp; Homepage Sections</span>
           </div>
           <div class="mfc-adm-order-actions">
+            <a href="#/admin?tab=deal" class="btn btn-outline btn-sm">${I.get('tag', 14)} Deal of the Day</a>
             <button type="button" class="btn btn-gold btn-sm" id="admAddProductTopBtn">${I.get('plus', 14)} Add Product</button>
             <button type="button" class="btn btn-primary btn-sm" id="admSaveOrderBtn">Save Order</button>
           </div>
@@ -1318,6 +1320,230 @@ window.DSViewHooks.admin = function (route) {
       }));
     };
     loadResellers();
+    return;
+  }
+
+  // ------------------------------------------------------------------
+  // TAB 5: DEAL OF THE DAY MANAGER
+  // ------------------------------------------------------------------
+  if (tab === 'deal') {
+    const body = document.getElementById('admTabBody');
+    const existing = B.getDealOfTheDay?.() || {};
+    const cats = window.DSConfig?.categories || [];
+    const allProds = window.DSStore.getProducts();
+    let dealImgUrl = String(existing.image_url || '');
+
+    const toLocalInput = (iso) => {
+      try {
+        const d = iso ? new Date(iso) : new Date(Date.now() + 24 * 3600 * 1000);
+        if (Number.isNaN(d.getTime())) return '';
+        const off = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - off).toISOString().slice(0, 16);
+      } catch (_) { return ''; }
+    };
+
+    body.innerHTML = `
+      <div class="mfc-adm-tab-head">
+        <div>
+          <h2>Deal of the Day Spotlight</h2>
+          <p>Shown right below the 3D Coverflow Category Carousel on the Homepage (Zero extra Supabase reads).</p>
+        </div>
+      </div>
+      <form class="panel-box mfc-adm-form mfc-dod-form" id="admDealForm" novalidate>
+        <div class="mfc-dod-toggle-row">
+          <label class="check-row" style="font-weight:700;font-size:0.95rem;">
+            <input type="checkbox" id="dodActive" ${existing.active ? 'checked' : ''} />
+            <span>Show Deal on Homepage</span>
+          </label>
+          <span class="badge ${existing.active ? 'badge-success' : 'badge-outline'}" id="dodStatePill">${existing.active ? 'Live on Home' : 'Hidden'}</span>
+        </div>
+
+        <div class="form-2">
+          <div class="field">
+            <label for="dodProductPick">Quick-Pick Existing Product (Auto-Fills Form)</label>
+            <select id="dodProductPick" class="select">
+              <option value="">— Select a product or type manually —</option>
+              ${allProds.slice(0, 120).map((p) => `<option value="${esc(p.id)}" ${existing.product_id === p.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.category)})</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="dodCategory">Category Theme Color *</label>
+            <select id="dodCategory" class="select" required>
+              ${cats.map((c) => `<option value="${esc(c.id)}" ${(existing.category || 'perfumes') === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dodTitle">Deal Title *</label>
+          <input id="dodTitle" class="input mfc-adm-title-input" type="text" required value="${esc(existing.title || '')}" placeholder="e.g. Royal Amber Oud Extrait — Flash Edition" />
+        </div>
+
+        <div class="mfc-adm-price-row-3">
+          <div class="field">
+            <label for="dodOfferPrice">Offer Price (PKR) *</label>
+            <input id="dodOfferPrice" class="input tabular" type="number" min="0" step="1" required value="${existing.offer_price ? Number(existing.offer_price) : ''}" placeholder="e.g. 2450" />
+          </div>
+          <div class="field">
+            <label for="dodComparePrice">Original / Cut Price (PKR)</label>
+            <input id="dodComparePrice" class="input tabular" type="number" min="0" step="1" value="${existing.compare_price ? Number(existing.compare_price) : ''}" placeholder="e.g. 3600" />
+          </div>
+          <div class="field">
+            <label>Live Discount Preview</label>
+            <div class="mfc-adm-price-preview" id="dodDiscPreview" style="margin-top:0;min-height:42px;">—</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dodNote">Short Offer Note (Optional)</label>
+          <input id="dodNote" class="input" type="text" value="${esc(existing.note || '')}" placeholder="e.g. Includes Complimentary Luxury Box & Express Shipping" />
+        </div>
+
+        <div class="field">
+          <label>Deal Photo (Cloudinary Upload or Auto-Filled Product Photo)</label>
+          <div class="mfc-dod-photo-row">
+            <div class="mfc-dod-preview-box" id="dodImgPreview">
+              ${dealImgUrl ? `<img src="${esc(B.optimizeCloudinaryUrl(dealImgUrl, 360))}" alt="Deal preview" />` : `<span>No photo yet</span>`}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:180px;">
+              <input type="file" id="dodFileInput" accept="image/*" hidden />
+              <button type="button" class="btn btn-outline btn-sm" id="dodUploadBtn" style="width:fit-content;">${I.get('upload', 14)} Upload Deal Photo</button>
+              <input id="dodImgUrlInput" class="input" type="url" value="${esc(dealImgUrl)}" placeholder="Or paste image URL..." />
+              <small id="dodUploadMsg" style="font-size:0.74rem;color:var(--color-muted);">Uploads directly to Cloudinary (${esc(B.CLOUDINARY_CLOUD_NAME)}).</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Countdown Timer Ends At</label>
+          <div class="mfc-dod-presets">
+            <button type="button" class="btn btn-outline btn-sm" data-dod-hrs="6">6 Hours</button>
+            <button type="button" class="btn btn-outline btn-sm" data-dod-hrs="12">12 Hours</button>
+            <button type="button" class="btn btn-outline btn-sm" data-dod-hrs="24">24 Hours</button>
+            <button type="button" class="btn btn-outline btn-sm" data-dod-hrs="48">48 Hours</button>
+          </div>
+          <input id="dodEndsAt" class="input" type="datetime-local" value="${esc(toLocalInput(existing.ends_at))}" style="margin-top:8px;max-width:290px;" />
+        </div>
+
+        <div id="dodErr" class="mfc-auth-feedback is-error" hidden></div>
+        <div id="dodSuccess" class="mfc-adm-success-banner" hidden role="status">
+          <span class="mfc-adm-success-tick" aria-hidden="true">${I.get('check', 18)}</span>
+          <strong>✓ Deal of the Day Published Successfully!</strong>
+        </div>
+
+        <div class="mfc-adm-modal-foot">
+          <a href="#/admin" class="btn btn-outline">Preview Live Storefront</a>
+          <button type="submit" class="btn mfc-adm-submit-btn" id="dodSaveBtn">
+            <span class="mfc-adm-btn-icon" aria-hidden="true">${I.get('check', 17)}</span>
+            <span class="mfc-adm-btn-label">Publish Deal of the Day</span>
+          </button>
+        </div>
+      </form>`;
+
+    const updateDodDisc = () => {
+      const o = Number(document.getElementById('dodOfferPrice')?.value || 0);
+      const c = Number(document.getElementById('dodComparePrice')?.value || 0);
+      const pv = document.getElementById('dodDiscPreview');
+      if (!pv) return;
+      if (o > 0 && c > o) {
+        const pct = Math.round(((c - o) / c) * 100);
+        pv.innerHTML = `<span class="mfc-pv-disc">-${pct}% OFF</span> <span class="mfc-pv-save">Save Rs. ${Math.round(c - o).toLocaleString('en-US')}</span>`;
+      } else {
+        pv.innerHTML = `<span class="mfc-pv-muted">Set higher Cut Price for % badge</span>`;
+      }
+    };
+    const updateDodPreview = (url) => {
+      dealImgUrl = String(url || '').trim();
+      const box = document.getElementById('dodImgPreview');
+      if (box) box.innerHTML = dealImgUrl ? `<img src="${esc(B.optimizeCloudinaryUrl(dealImgUrl, 360))}" alt="Deal preview" />` : `<span>No photo yet</span>`;
+    };
+    updateDodDisc();
+
+    document.getElementById('dodActive')?.addEventListener('change', (e) => {
+      const pill = document.getElementById('dodStatePill');
+      if (pill) {
+        pill.textContent = e.target.checked ? 'Live on Home' : 'Hidden';
+        pill.className = `badge ${e.target.checked ? 'badge-success' : 'badge-outline'}`;
+      }
+    });
+    document.getElementById('dodOfferPrice')?.addEventListener('input', updateDodDisc);
+    document.getElementById('dodComparePrice')?.addEventListener('input', updateDodDisc);
+    document.getElementById('dodImgUrlInput')?.addEventListener('input', (e) => updateDodPreview(e.target.value));
+    document.getElementById('dodProductPick')?.addEventListener('change', (e) => {
+      const picked = allProds.find((x) => x.id === e.target.value);
+      if (!picked) return;
+      const v0 = picked.variants?.[0];
+      document.getElementById('dodCategory').value = picked.category || 'perfumes';
+      document.getElementById('dodTitle').value = picked.name || '';
+      document.getElementById('dodOfferPrice').value = String(Number(v0?.prices?.PKR || 0));
+      document.getElementById('dodComparePrice').value = v0?.comparePKR ? String(Number(v0.comparePKR)) : '';
+      const img = picked.image_url || picked.image || '';
+      document.getElementById('dodImgUrlInput').value = img;
+      updateDodPreview(img);
+      updateDodDisc();
+    });
+
+    document.querySelectorAll('[data-dod-hrs]').forEach((b) => b.addEventListener('click', () => {
+      const hrs = Number(b.dataset.dodHrs || 24);
+      document.getElementById('dodEndsAt').value = toLocalInput(new Date(Date.now() + hrs * 3600 * 1000).toISOString());
+    }));
+
+    document.getElementById('dodUploadBtn')?.addEventListener('click', () => document.getElementById('dodFileInput')?.click());
+    document.getElementById('dodFileInput')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const msgEl = document.getElementById('dodUploadMsg');
+      if (msgEl) msgEl.textContent = 'Uploading to Cloudinary...';
+      const up = await B.uploadToCloudinary(file);
+      if (!up.ok) {
+        if (msgEl) msgEl.textContent = `Upload failed: ${up.error}`;
+        toast(`Upload failed: ${up.error}`);
+        return;
+      }
+      document.getElementById('dodImgUrlInput').value = up.url;
+      updateDodPreview(up.url);
+      if (msgEl) msgEl.textContent = '✓ Deal photo uploaded cleanly!';
+    });
+
+    document.getElementById('admDealForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('dodErr');
+      const okEl = document.getElementById('dodSuccess');
+      const btn = document.getElementById('dodSaveBtn');
+      if (errEl) errEl.hidden = true;
+      if (okEl) okEl.hidden = true;
+      const title = document.getElementById('dodTitle')?.value.trim();
+      const active = Boolean(document.getElementById('dodActive')?.checked);
+      if (active && !title) {
+        if (errEl) { errEl.textContent = 'Please enter a Deal Title before publishing.'; errEl.hidden = false; }
+        return;
+      }
+      btn.disabled = true;
+      btn.querySelector('.mfc-adm-btn-label').textContent = 'Publishing...';
+      const endsRaw = document.getElementById('dodEndsAt')?.value;
+      const endsIso = endsRaw ? new Date(endsRaw).toISOString() : '';
+      const res = await B.saveDealOfTheDay({
+        active,
+        product_id: document.getElementById('dodProductPick')?.value || '',
+        category: document.getElementById('dodCategory')?.value || 'perfumes',
+        title,
+        offer_price: Number(document.getElementById('dodOfferPrice')?.value || 0),
+        compare_price: Number(document.getElementById('dodComparePrice')?.value || 0),
+        image_url: document.getElementById('dodImgUrlInput')?.value.trim() || dealImgUrl,
+        note: document.getElementById('dodNote')?.value.trim() || '',
+        ends_at: endsIso
+      });
+      btn.disabled = false;
+      btn.querySelector('.mfc-adm-btn-label').textContent = 'Publish Deal of the Day';
+      if (!res.ok) {
+        if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
+        return;
+      }
+      if (okEl) okEl.hidden = false;
+      toast('✓ Deal of the Day Published!');
+    });
+    return;
   }
   } catch (err) {
     console.error('Admin hook recovered:', err);
