@@ -264,7 +264,7 @@ window.DSViewHooks.home = function () {
     startTimer();
   }
 
-  // Luxury 3D Coverflow Stacked Category Carousel (2s auto-swipe, touch & mouse, leak-free)
+  // Luxury 3D Coverflow Stacked Category Carousel (continuous 2s auto-swipe, touch-safe, leak-free)
   window.DSApp?.stopCollectionsCarousel?.();
   const cfCarousel = document.getElementById('cfCarousel');
   const cfTrack = document.getElementById('cfTrack');
@@ -272,7 +272,6 @@ window.DSViewHooks.home = function () {
     let cards = [...cfTrack.querySelectorAll('.cf-card')];
     const dots = [...document.querySelectorAll('#cfDots .cf-dot')];
     let activeIdx = 0;
-    let isHovered = false;
     let isTouching = false;
 
     const getCircularOffset = (idx, active, total) => {
@@ -312,17 +311,20 @@ window.DSViewHooks.home = function () {
 
     const startAuto = () => {
       stopAuto();
-      if (document.hidden || isHovered || isTouching || cards.length < 2) return;
+      if (document.hidden || cards.length < 2) return;
       window.__mfcCollectionsTimer = setInterval(() => {
-        if (!document.hidden && !isHovered && !isTouching && document.getElementById('cfTrack')) {
-          activeIdx = (activeIdx + 1) % cards.length;
-          applyOffsets();
-        }
+        const liveTrack = document.getElementById('cfTrack');
+        if (!liveTrack) { stopAuto(); return; }
+        if (document.hidden || isTouching) return;
+        const total = liveTrack.querySelectorAll('.cf-card').length;
+        if (total < 2) return;
+        activeIdx = (activeIdx + 1) % total;
+        applyOffsets();
       }, 2000);
     };
 
     const goTo = (nextIdx, resetTimer = true) => {
-      const total = cards.length;
+      const total = cfTrack.querySelectorAll('.cf-card').length || cards.length;
       if (!total) return;
       activeIdx = ((nextIdx % total) + total) % total;
       applyOffsets();
@@ -350,22 +352,31 @@ window.DSViewHooks.home = function () {
       });
     });
 
-    // Pause on desktop hover
-    cfCarousel.addEventListener('mouseenter', () => { isHovered = true; stopAuto(); });
-    cfCarousel.addEventListener('mouseleave', () => { isHovered = false; startAuto(); });
-
-    // Native touch-swipe (threshold >= 36px) + pause during touch
+    // Native touch-swipe (threshold >= 36px) with safety timeout so isTouching never gets stuck
     let touchStartX = 0;
     let touchStartY = 0;
+    const clearTouchSafety = () => {
+      if (window.__mfcCollectionsTouchTimer) {
+        clearTimeout(window.__mfcCollectionsTouchTimer);
+        window.__mfcCollectionsTouchTimer = null;
+      }
+    };
+    const endTouch = () => {
+      clearTouchSafety();
+      isTouching = false;
+      startAuto();
+    };
     cfCarousel.addEventListener('touchstart', (e) => {
       isTouching = true;
-      stopAuto();
+      clearTouchSafety();
       touchStartX = e.touches?.[0]?.clientX || 0;
       touchStartY = e.touches?.[0]?.clientY || 0;
+      window.__mfcCollectionsTouchTimer = setTimeout(endTouch, 2200);
     }, { passive: true });
     cfCarousel.addEventListener('touchend', (e) => {
       const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
       const dy = (e.changedTouches?.[0]?.clientY || 0) - touchStartY;
+      clearTouchSafety();
       isTouching = false;
       if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
         goTo(dx < 0 ? activeIdx + 1 : activeIdx - 1, true);
@@ -373,12 +384,12 @@ window.DSViewHooks.home = function () {
         startAuto();
       }
     }, { passive: true });
-    cfCarousel.addEventListener('touchcancel', () => { isTouching = false; startAuto(); }, { passive: true });
+    cfCarousel.addEventListener('touchcancel', endTouch, { passive: true });
 
-    // Pause when browser tab is hidden
+    // Resume continuously whenever tab returns to foreground
     const onCfVis = () => {
       if (document.hidden) stopAuto();
-      else if (document.getElementById('cfTrack')) startAuto();
+      else if (document.getElementById('cfTrack')) { isTouching = false; startAuto(); }
     };
     window.__mfcCollectionsVisHandler = onCfVis;
     document.addEventListener('visibilitychange', onCfVis);

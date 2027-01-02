@@ -38,6 +38,10 @@ window.DSApp = (function () {
       clearInterval(window.__mfcCollectionsTimer);
       window.__mfcCollectionsTimer = null;
     }
+    if (window.__mfcCollectionsTouchTimer) {
+      clearTimeout(window.__mfcCollectionsTouchTimer);
+      window.__mfcCollectionsTouchTimer = null;
+    }
     if (window.__mfcCollectionsVisHandler) {
       document.removeEventListener('visibilitychange', window.__mfcCollectionsVisHandler);
       window.__mfcCollectionsVisHandler = null;
