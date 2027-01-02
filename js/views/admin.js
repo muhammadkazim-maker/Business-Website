@@ -47,42 +47,71 @@ window.MFCAdmin = (function () {
     document.body.classList.remove('no-scroll');
   }
 
+  let editorDisplayIdx = 0;
+
   function renderGalleryThumbs() {
     const grid = document.getElementById('admGalleryGrid');
+    const addMore = document.getElementById('admAddMoreWrap');
     if (!grid) return;
+    if (addMore) addMore.hidden = !editorGallery.length;
     if (!editorGallery.length) {
-      grid.innerHTML = `<div class="mfc-adm-gallery-empty">No images uploaded yet. Upload one or more photos above (stored on Cloudinary as fast WebP).</div>`;
+      grid.innerHTML = `<div class="mfc-adm-gallery-empty">No photos added yet. Upload as many photos as you want above (Cloudinary · fast WebP).</div>`;
       return;
     }
-    grid.innerHTML = editorGallery.map((url, idx) => `
-      <div class="mfc-adm-thumb${idx === 0 ? ' is-cover' : ''}" data-g-idx="${idx}">
-        <img src="${esc(B().optimizeCloudinaryUrl(url, 320))}" alt="" loading="lazy" />
-        ${idx === 0 ? `<span class="mfc-adm-cover-pill">Cover</span>` : `<button type="button" class="mfc-adm-thumb-cover" data-g-cover="${idx}">Set Cover</button>`}
-        <button type="button" class="mfc-adm-thumb-rm" data-g-rm="${idx}" aria-label="Remove image">×</button>
-        <div class="mfc-adm-thumb-move">
-          <button type="button" data-g-left="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move left">←</button>
-          <button type="button" data-g-right="${idx}" ${idx === editorGallery.length - 1 ? 'disabled' : ''} aria-label="Move right">→</button>
-        </div>
-      </div>`).join('');
+    if (editorDisplayIdx < 0 || editorDisplayIdx >= editorGallery.length) editorDisplayIdx = 0;
+    grid.innerHTML = editorGallery.map((url, idx) => {
+      const isDisplay = idx === editorDisplayIdx;
+      return `
+      <div class="mfc-adm-thumb${isDisplay ? ' is-cover' : ''}" data-g-idx="${idx}">
+        <img src="${esc(B().optimizeCloudinaryUrl(url, 320))}" alt="" loading="lazy" decoding="async" />
+        ${isDisplay
+          ? `<span class="mfc-adm-cover-pill">★ Display Photo</span>`
+          : `<button type="button" class="mfc-adm-thumb-cover" data-g-cover="${idx}">Set as Display</button>`}
+        <button type="button" class="mfc-adm-thumb-rm" data-g-rm="${idx}" aria-label="Remove photo">×</button>
+      </div>`;
+    }).join('');
 
     grid.querySelectorAll('[data-g-cover]').forEach((b) => b.addEventListener('click', () => {
       const i = Number(b.dataset.gCover);
-      const [picked] = editorGallery.splice(i, 1);
-      if (picked) editorGallery.unshift(picked);
-      renderGalleryThumbs();
+      if (i >= 0 && i < editorGallery.length) {
+        editorDisplayIdx = i;
+        renderGalleryThumbs();
+      }
     }));
     grid.querySelectorAll('[data-g-rm]').forEach((b) => b.addEventListener('click', () => {
-      editorGallery.splice(Number(b.dataset.gRm), 1);
+      const i = Number(b.dataset.gRm);
+      editorGallery.splice(i, 1);
+      if (editorDisplayIdx === i) editorDisplayIdx = 0;
+      else if (editorDisplayIdx > i) editorDisplayIdx--;
       renderGalleryThumbs();
     }));
-    grid.querySelectorAll('[data-g-left]').forEach((b) => b.addEventListener('click', () => {
-      const i = Number(b.dataset.gLeft);
-      if (i > 0) { [editorGallery[i - 1], editorGallery[i]] = [editorGallery[i], editorGallery[i - 1]]; renderGalleryThumbs(); }
-    }));
-    grid.querySelectorAll('[data-g-right]').forEach((b) => b.addEventListener('click', () => {
-      const i = Number(b.dataset.gRight);
-      if (i < editorGallery.length - 1) { [editorGallery[i + 1], editorGallery[i]] = [editorGallery[i], editorGallery[i + 1]]; renderGalleryThumbs(); }
-    }));
+  }
+
+  function updatePricePreview() {
+    const pv = document.getElementById('admPricePreview');
+    if (!pv) return;
+    const retail = Number(document.getElementById('admRetail')?.value || 0);
+    const compare = Number(document.getElementById('admCompare')?.value || 0);
+    const reseller = Number(document.getElementById('admReseller')?.value || 0);
+    const parts = [];
+    if (retail > 0 && compare > retail) {
+      const pct = Math.round(((compare - retail) / compare) * 100);
+      const custSave = Math.round(compare - retail);
+      parts.push(`<span class="mfc-pv-disc">Discount: -${pct}%</span>`);
+      parts.push(`<span class="mfc-pv-save">Customer Saves: Rs. ${custSave.toLocaleString('en-US')}</span>`);
+    }
+    if (reseller > 0) {
+      const baseRef = compare > retail ? compare : retail;
+      if (baseRef > reseller) {
+        const resSave = Math.round(baseRef - reseller);
+        parts.push(`<span class="mfc-pv-res">Reseller Saves: Rs. ${resSave.toLocaleString('en-US')}</span>`);
+      } else {
+        parts.push(`<span class="mfc-pv-res">Reseller Price: Rs. ${reseller.toLocaleString('en-US')}</span>`);
+      }
+    }
+    pv.innerHTML = parts.length
+      ? parts.join(' <span class="mfc-pv-dot">·</span> ')
+      : `<span class="mfc-pv-muted">Enter Original Selling Price (and optional Cut / Reseller prices) to preview savings live.</span>`;
   }
 
   async function openProductEditor(productId = null) {
@@ -93,70 +122,101 @@ window.MFCAdmin = (function () {
     const cats = window.DSConfig?.categories || [];
 
     editorGallery = [];
+    editorDisplayIdx = 0;
     if (existing) {
       if (Array.isArray(existing.gallery_images) && existing.gallery_images.length) {
         editorGallery = existing.gallery_images.filter((u) => typeof u === 'string' && !u.startsWith('data:'));
       } else if (existing.image && !String(existing.image).startsWith('data:')) {
         editorGallery = [existing.image];
       }
+      const coverUrl = existing.image_url || existing.image || '';
+      const foundIdx = coverUrl ? editorGallery.findIndex((u) => u === coverUrl) : 0;
+      editorDisplayIdx = foundIdx >= 0 ? foundIdx : 0;
     }
 
     const v0 = existing?.variants?.[0];
+    const existingDesc = String(existing?.description || '').trim();
     const modal = ensureModalRoot();
     const box = document.getElementById('mfcAdminModalBox');
     box.innerHTML = `
       <div class="mfc-adm-modal-head">
         <div>
-          <span class="eyebrow" style="margin:0;">${existing ? 'Edit Product' : 'New Product'}</span>
-          <h2>${existing ? esc(existing.name) : 'Add Product to Store'}</h2>
+          <span class="eyebrow" style="margin:0;">${existing ? 'Edit Product' : 'Upload Product'}</span>
+          <h2>${existing ? esc(existing.name) : 'Upload New Product'}</h2>
         </div>
         <button type="button" class="icon-action" data-adm-close aria-label="Close editor">${I().get('x', 20)}</button>
       </div>
-      <form id="admProductForm" class="mfc-adm-form">
-        <div class="form-2">
-          <div class="field">
-            <label for="admCat">Category *</label>
-            <select id="admCat" class="select" required>
-              ${cats.map((c) => `<option value="${esc(c.id)}" ${existing?.category === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
-            </select>
+      <form id="admProductForm" class="mfc-adm-form" novalidate>
+        <!-- 1. Category Selector (Required) -->
+        <div class="field">
+          <label for="admCat">1. Category *</label>
+          <select id="admCat" class="select" required>
+            ${cats.map((c) => `<option value="${esc(c.id)}" ${existing?.category === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+          </select>
+        </div>
+
+        <!-- 2. Product Photos — Unlimited Upload + Choose Display Photo -->
+        <div class="field">
+          <label>2. Product Photos (Unlimited · Click ★ to Choose Display Photo)</label>
+          <div class="mfc-adm-dropzone" id="admDropzone">
+            <input type="file" id="admFileInput" accept="image/*" multiple hidden />
+            <div>${I().get('upload', 22)}</div>
+            <p><strong>Click to upload photos</strong> or drag &amp; drop (unlimited)</p>
+            <small>Direct Cloudinary upload (${esc(B().CLOUDINARY_CLOUD_NAME)}). Default Display Photo is the 1st uploaded image.</small>
+            <button type="button" class="btn btn-outline btn-sm" id="admPickFilesBtn" style="margin-top:8px;">+ Upload Photos</button>
           </div>
+          <div id="admUploadStatus" class="mfc-adm-upload-status"></div>
+          <div class="mfc-adm-gallery-grid" id="admGalleryGrid"></div>
+          <div id="admAddMoreWrap" class="mfc-adm-addmore-wrap" hidden>
+            <button type="button" class="btn btn-outline btn-sm" id="admAddMoreBtn">+ Add More Photos</button>
+          </div>
+        </div>
+
+        <!-- 3. Product Title (Required) -->
+        <div class="field">
+          <label for="admTitle">3. Product Title *</label>
+          <input id="admTitle" class="input mfc-adm-title-input" type="text" required value="${esc(existing?.name || '')}" placeholder="e.g. Emerald Georgette Hijab" />
+        </div>
+
+        <!-- 4. Description (Optional) -->
+        <div class="field">
+          <label for="admDesc">4. Description (Optional)</label>
+          <textarea id="admDesc" class="textarea" rows="3" placeholder="Leave blank if not needed — hidden cleanly on product page when empty.">${esc(existingDesc)}</textarea>
+        </div>
+
+        <!-- 5. 3 Clear Pricing Fields + Live Preview -->
+        <div class="field">
+          <label>5. Pricing (PKR)</label>
+          <div class="mfc-adm-price-row-3">
+            <div class="field">
+              <label for="admRetail">Original / Selling Price (PKR) *</label>
+              <input id="admRetail" class="input tabular" type="number" min="0" step="1" required placeholder="e.g. 1650" value="${v0 ? Number(v0.prices?.PKR || 0) : ''}" />
+            </div>
+            <div class="field">
+              <label for="admCompare">Cut / Compare Price (PKR)</label>
+              <input id="admCompare" class="input tabular" type="number" min="0" step="1" placeholder="Optional e.g. 2000" value="${v0?.comparePKR ? Number(v0.comparePKR) : ''}" />
+            </div>
+            <div class="field">
+              <label for="admReseller">Reseller Price (PKR)</label>
+              <input id="admReseller" class="input tabular" type="number" min="0" step="1" placeholder="Optional e.g. 1250" />
+            </div>
+          </div>
+          <div class="mfc-adm-price-preview" id="admPricePreview" aria-live="polite"></div>
+        </div>
+
+        <!-- Optional Inventory Meta -->
+        <div class="mfc-adm-meta-row">
           <div class="field">
             <label for="admBrand">Brand</label>
             <input id="admBrand" class="input" type="text" value="${esc(existing?.brand || 'Mahdi Flourish')}" />
           </div>
-        </div>
-        <div class="field">
-          <label for="admTitle">Product Title *</label>
-          <input id="admTitle" class="input" type="text" required value="${esc(existing?.name || '')}" placeholder="e.g. Emerald Chiffon Hijab" />
-        </div>
-        <div class="field">
-          <label for="admSubtitle">Short Subtitle</label>
-          <input id="admSubtitle" class="input" type="text" value="${esc(existing?.subtitle || '')}" placeholder="Crisp 1-line summary" />
-        </div>
-        <div class="field">
-          <label for="admDesc">Full Description</label>
-          <textarea id="admDesc" class="textarea" rows="3" placeholder="Materials, dimensions, care notes...">${esc(existing?.description || existing?.subtitle || '')}</textarea>
-        </div>
-        <div class="mfc-adm-price-row">
-          <div class="field">
-            <label for="admRetail">Retail Price (PKR) *</label>
-            <input id="admRetail" class="input tabular" type="number" min="0" step="1" required value="${v0 ? Number(v0.prices?.PKR || 0) : ''}" />
-          </div>
-          <div class="field">
-            <label for="admCompare">Compare / Cut Price</label>
-            <input id="admCompare" class="input tabular" type="number" min="0" step="1" value="${v0?.comparePKR ? Number(v0.comparePKR) : ''}" />
-          </div>
-          <div class="field">
-            <label for="admReseller">Reseller Price (PKR)</label>
-            <input id="admReseller" class="input tabular" type="number" min="0" step="1" placeholder="Optional" />
-          </div>
-          <div class="field">
-            <label for="admResellerMinQty">Min Qty</label>
-            <input id="admResellerMinQty" class="input tabular" type="number" min="1" step="1" placeholder="1" value="1" />
-          </div>
           <div class="field">
             <label for="admStock">Stock *</label>
             <input id="admStock" class="input tabular" type="number" min="0" step="1" required value="${existing ? Number(existing.stock ?? v0?.stock ?? 10) : 10}" />
+          </div>
+          <div class="field">
+            <label for="admResellerMinQty">Reseller Min Qty</label>
+            <input id="admResellerMinQty" class="input tabular" type="number" min="1" step="1" value="1" />
           </div>
         </div>
 
@@ -165,31 +225,31 @@ window.MFCAdmin = (function () {
           <label class="check-row"><input type="checkbox" id="admFeatured" ${existing?.isFeatured ? 'checked' : ''} /> <span>Featured in Search Popular Picks</span></label>
         </div>
 
-        <div class="field">
-          <label>Product Images Gallery (Cloudinary · Auto WebP)</label>
-          <div class="mfc-adm-dropzone" id="admDropzone">
-            <input type="file" id="admFileInput" accept="image/*" multiple hidden />
-            <div>${I().get('upload', 22)}</div>
-            <p><strong>Click to upload</strong> or drag &amp; drop multiple photos</p>
-            <small>Uploaded directly to Cloudinary (${esc(B().CLOUDINARY_CLOUD_NAME)}). First photo is Cover.</small>
-            <button type="button" class="btn btn-outline btn-sm" id="admPickFilesBtn" style="margin-top:8px;">Choose Images</button>
-          </div>
-          <div id="admUploadStatus" class="mfc-adm-upload-status"></div>
-          <div class="mfc-adm-gallery-grid" id="admGalleryGrid"></div>
+        <div id="admFormErr" class="mfc-auth-feedback is-error" hidden></div>
+        <div id="admSuccessState" class="mfc-adm-success-banner" hidden role="status" aria-live="polite">
+          <span class="mfc-adm-success-tick" aria-hidden="true">${I().get('check', 18)}</span>
+          <strong id="admSuccessText">Product Uploaded Successfully!</strong>
         </div>
 
-        <div id="admFormErr" class="mfc-auth-feedback is-error" hidden></div>
-
+        <!-- 6. Bottom Checkmark Submit Button -->
         <div class="mfc-adm-modal-foot">
           <button type="button" class="btn btn-outline" data-adm-close>Cancel</button>
-          <button type="submit" class="btn btn-primary" id="admSaveBtn">${existing ? 'Save Changes' : 'Create Product'}</button>
+          <button type="submit" class="btn mfc-adm-submit-btn" id="admSaveBtn">
+            <span class="mfc-adm-btn-icon" aria-hidden="true">${I().get('check', 17)}</span>
+            <span class="mfc-adm-btn-label">${existing ? 'Save Changes' : 'Upload Product'}</span>
+          </button>
         </div>
       </form>`;
 
     renderGalleryThumbs();
+    updatePricePreview();
     modal.hidden = false;
     modal.classList.add('open');
     document.body.classList.add('no-scroll');
+
+    ['admRetail', 'admCompare', 'admReseller'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updatePricePreview);
+    });
 
     if (isRemote && existing?.id) {
       B().fetchProductResellerPrice(existing.id).then((rp) => {
@@ -198,6 +258,7 @@ window.MFCAdmin = (function () {
         if (rp && typeof rp === 'object') {
           if (el && Number(rp.reseller_price) > 0) el.value = String(rp.reseller_price);
           if (mqEl && Number(rp.min_qty) >= 1) mqEl.value = String(rp.min_qty);
+          updatePricePreview();
         }
       });
     }
@@ -206,24 +267,29 @@ window.MFCAdmin = (function () {
       const files = [...(fileList || [])].filter((f) => f && f.type.startsWith('image/'));
       if (!files.length) return;
       const st = document.getElementById('admUploadStatus');
-      if (st) st.textContent = `Uploading ${files.length} image(s) to Cloudinary...`;
+      if (st) st.textContent = `Uploading ${files.length} photo(s) to Cloudinary...`;
       let okCount = 0;
       for (const f of files) {
-        const res = await B().uploadToCloudinary(f);
-        if (res.ok && res.url) {
-          editorGallery.push(res.url);
-          okCount++;
-          renderGalleryThumbs();
-        } else {
-          Toast(`Upload failed: ${res.error}`);
+        try {
+          const res = await B().uploadToCloudinary(f);
+          if (res.ok && res.url) {
+            editorGallery.push(res.url);
+            okCount++;
+            renderGalleryThumbs();
+          } else {
+            Toast(`Upload failed: ${res.error}`);
+          }
+        } catch (upErr) {
+          Toast(`Upload error: ${upErr?.message || 'Failed'}`);
         }
       }
-      if (st) st.textContent = okCount ? `${okCount} image(s) uploaded cleanly.` : 'Upload failed — check Cloudinary preset mfc_products.';
+      if (st) st.textContent = okCount ? `✓ ${okCount} photo(s) uploaded. Click "Set as Display" on any photo to change the Display Cover.` : 'Upload failed — check Cloudinary preset mfc_products.';
     };
 
     const fileInput = document.getElementById('admFileInput');
     const dz = document.getElementById('admDropzone');
     document.getElementById('admPickFilesBtn')?.addEventListener('click', (e) => { e.stopPropagation(); fileInput?.click(); });
+    document.getElementById('admAddMoreBtn')?.addEventListener('click', (e) => { e.stopPropagation(); fileInput?.click(); });
     dz?.addEventListener('click', (e) => { if (e.target.id !== 'admPickFilesBtn') fileInput?.click(); });
     fileInput?.addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
     dz?.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag-over'); });
@@ -237,41 +303,77 @@ window.MFCAdmin = (function () {
     document.getElementById('admProductForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('admFormErr');
+      const okEl = document.getElementById('admSuccessState');
+      const okTxt = document.getElementById('admSuccessText');
       const saveBtn = document.getElementById('admSaveBtn');
+      const btnIcon = saveBtn?.querySelector('.mfc-adm-btn-icon');
+      const btnLbl = saveBtn?.querySelector('.mfc-adm-btn-label');
       if (errEl) errEl.hidden = true;
-      const title = document.getElementById('admTitle')?.value.trim();
-      if (!title) { if (errEl) { errEl.textContent = 'Product title is required.'; errEl.hidden = false; } return; }
-      saveBtn.disabled = true;
-      saveBtn.textContent = 'Saving...';
+      if (okEl) okEl.hidden = true;
 
+      const title = document.getElementById('admTitle')?.value.trim();
+      const retailRaw = document.getElementById('admRetail')?.value;
+      const retailVal = Number(retailRaw);
+      if (!title) { if (errEl) { errEl.textContent = 'Product title is required.'; errEl.hidden = false; } document.getElementById('admTitle')?.focus(); return; }
+      if (retailRaw === '' || !Number.isFinite(retailVal) || retailVal < 0) {
+        if (errEl) { errEl.textContent = 'Please enter a valid Original / Selling Price (PKR).'; errEl.hidden = false; }
+        document.getElementById('admRetail')?.focus();
+        return;
+      }
+
+      if (saveBtn) saveBtn.disabled = true;
+      if (btnIcon) btnIcon.innerHTML = `<span class="mfc-btn-spinner" aria-hidden="true"></span>`;
+      if (btnLbl) btnLbl.textContent = 'Uploading...';
+
+      const descVal = String(document.getElementById('admDesc')?.value || '').trim();
       const rpRaw = document.getElementById('admReseller')?.value;
       const mqRaw = document.getElementById('admResellerMinQty')?.value;
-      const res = await B().saveProduct({
-        id: existing?.id || null,
-        isExistingRemote: isRemote,
-        category: document.getElementById('admCat').value,
-        brand: document.getElementById('admBrand').value.trim(),
-        title,
-        subtitle: document.getElementById('admSubtitle').value.trim(),
-        description: document.getElementById('admDesc').value.trim(),
-        image_url: editorGallery[0] || '',
-        gallery_images: editorGallery,
-        retail_price: Number(document.getElementById('admRetail').value || 0),
-        compare_price: Number(document.getElementById('admCompare').value || 0),
-        stock: Number(document.getElementById('admStock').value || 0),
-        is_active: Boolean(document.getElementById('admActive')?.checked),
-        is_featured: Boolean(document.getElementById('admFeatured')?.checked)
-      }, rpRaw !== '' ? Number(rpRaw) : null, mqRaw !== '' ? Math.max(1, Number(mqRaw)) : 1);
+      const chosenCover = editorGallery[editorDisplayIdx] || editorGallery[0] || '';
+      const orderedGallery = chosenCover
+        ? [chosenCover, ...editorGallery.filter((u) => u !== chosenCover)]
+        : [...editorGallery];
 
-      saveBtn.disabled = false;
-      saveBtn.textContent = existing ? 'Save Changes' : 'Create Product';
+      let res;
+      try {
+        res = await B().saveProduct({
+          id: existing?.id || null,
+          isExistingRemote: isRemote,
+          category: document.getElementById('admCat').value,
+          brand: document.getElementById('admBrand').value.trim() || 'Mahdi Flourish',
+          title,
+          subtitle: '',
+          description: descVal,
+          image_url: chosenCover,
+          gallery_images: orderedGallery,
+          retail_price: retailVal,
+          compare_price: Number(document.getElementById('admCompare')?.value || 0),
+          stock: Number(document.getElementById('admStock')?.value || 0),
+          is_active: Boolean(document.getElementById('admActive')?.checked),
+          is_featured: Boolean(document.getElementById('admFeatured')?.checked)
+        }, rpRaw !== '' ? Number(rpRaw) : null, mqRaw !== '' ? Math.max(1, Number(mqRaw)) : 1);
+      } catch (saveErr) {
+        res = { ok: false, error: saveErr?.message || 'Unexpected error saving product.' };
+      }
+
       if (!res.ok) {
+        if (saveBtn) saveBtn.disabled = false;
+        if (btnIcon) btnIcon.innerHTML = I().get('check', 17);
+        if (btnLbl) btnLbl.textContent = existing ? 'Save Changes' : 'Upload Product';
         if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
         return;
       }
-      closeModal();
-      Toast(existing ? 'Product updated' : 'Product added');
-      window.DSApp.renderRoute();
+
+      if (btnIcon) btnIcon.innerHTML = I().get('check', 17);
+      if (btnLbl) btnLbl.textContent = existing ? 'Saved!' : 'Uploaded!';
+      saveBtn?.classList.add('is-success');
+      if (okTxt) okTxt.textContent = existing ? '✓ Changes Saved Successfully!' : '✓ Product Uploaded Successfully!';
+      if (okEl) okEl.hidden = false;
+      Toast(existing ? '✓ Changes Saved Successfully!' : '✓ Product Uploaded Successfully!');
+
+      setTimeout(() => {
+        closeModal();
+        window.DSApp.renderRoute();
+      }, 900);
     });
   }
 

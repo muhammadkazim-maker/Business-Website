@@ -119,11 +119,15 @@
         if (!product || !Array.isArray(product.variants) || !product.variants.length) return null;
         const variant = product.variants.find((v) => v.id === entry.variantId) || product.variants[0];
         const retailPKR = Number(variant?.prices?.PKR || 0);
+        const comparePKR = Number(variant?.comparePKR || 0);
         const effectivePKR = B?.getEffectivePrice ? B.getEffectivePrice(product, variant) : retailPKR;
         const isResellerPriced = isResellerOrder && effectivePKR > 0 && effectivePKR !== retailPKR;
         const unit = isResellerPriced ? I.convertFromPKR(effectivePKR, curCode) : I.getVariantPrice(variant);
         const unitPKR = isResellerPriced ? effectivePKR : retailPKR;
-        const savingsPKR = isResellerPriced && retailPKR > effectivePKR ? (retailPKR - effectivePKR) * (entry.qty || 1) : 0;
+        const qtyVal = entry.qty || 1;
+        const baseRefPKR = isResellerOrder ? Math.max(comparePKR, retailPKR) : comparePKR;
+        const savingsPKR = baseRefPKR > unitPKR ? (baseRefPKR - unitPKR) * qtyVal : 0;
+        const resellerOnlySavingsPKR = isResellerPriced && retailPKR > effectivePKR ? (retailPKR - effectivePKR) * qtyVal : 0;
         const restricted = Array.isArray(product.restrictedCountries) && product.restrictedCountries.includes(state.country);
         return {
           ...entry,
@@ -131,10 +135,11 @@
           variant,
           unitDisplay: unit,
           unitPKR,
-          lineDisplay: Number((unit * (entry.qty || 1)).toFixed(curCode === 'PKR' ? 0 : 2)),
-          linePKR: unitPKR * (entry.qty || 1),
+          lineDisplay: Number((unit * qtyVal).toFixed(curCode === 'PKR' ? 0 : 2)),
+          linePKR: unitPKR * qtyVal,
           isResellerPriced,
           savingsPKR,
+          resellerOnlySavingsPKR,
           restricted
         };
       })
@@ -143,7 +148,8 @@
     const count = items.reduce((s, i) => s + (i.qty || 0), 0);
     const subtotalPKR = items.reduce((s, i) => s + (i.linePKR || 0), 0);
     const subtotalDisplay = items.reduce((s, i) => s + (i.lineDisplay || 0), 0);
-    const resellerSavingsPKR = items.reduce((s, i) => s + (i.savingsPKR || 0), 0);
+    const totalSavingsPKR = items.reduce((s, i) => s + (i.savingsPKR || 0), 0);
+    const resellerSavingsPKR = items.reduce((s, i) => s + (i.resellerOnlySavingsPKR || i.savingsPKR || 0), 0);
 
     let discountPKR = 0;
     let couponError = null;
@@ -169,7 +175,7 @@
       items, count, subtotalPKR, subtotalDisplay, discountPKR, discountDisplay, couponError,
       shippingPKR, shippingDisplay, taxPKR, taxDisplay, totalDisplay, freeShipping,
       countryObj, restrictedItems, hasRestricted: restrictedItems.length > 0,
-      isResellerOrder, resellerSavingsPKR
+      isResellerOrder, resellerSavingsPKR, totalSavingsPKR
     };
   }
 

@@ -59,9 +59,15 @@ window.DSUI = (function () {
     const rpPricePKR = hasResellerBox ? Number(rpEntry.reseller_price) : 0;
     const rpSavePKR = hasResellerBox && basePKR > rpPricePKR ? Math.round(basePKR - rpPricePKR) : 0;
 
+    const standardPriceBlock = `
+      <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
+      <div class="prod-compare-row">
+        ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
+      </div>`;
+
     const priceHTML = hasResellerBox
       ? `<div class="prod-price-block prod-price-block-reseller" data-nav="${pdpHref}">
-           <div class="prod-retail-muted tabular">Retail: ${esc(Cur().formatVariantPrice(v0))}</div>
+           ${standardPriceBlock}
            <div class="prod-reseller-box">
              <span class="prod-reseller-label">Reseller Price</span>
              <div class="prod-reseller-row">
@@ -71,10 +77,7 @@ window.DSUI = (function () {
            </div>
          </div>`
       : `<div class="prod-price-block" data-nav="${pdpHref}">
-           <div class="prod-price tabular">${esc(Cur().formatVariantPrice(v0))}</div>
-           <div class="prod-compare-row">
-             ${comparePKR > basePKR ? `<span class="prod-compare tabular">${esc(Cur().formatPKR(comparePKR))}</span><span class="prod-disc">-${discPct}%</span>` : '<span class="prod-compare-spacer" aria-hidden="true"></span>'}
-           </div>
+           ${standardPriceBlock}
          </div>`;
 
     const isAdminMode = Boolean(window.MFCBackend?.isAdmin?.() && (document.body.classList.contains('is-admin-portal') || window.DSRouter?.parse?.().segments?.[0] === 'admin' || window.DSRouter?.parse?.().segments?.[0] === 'shop'));
@@ -299,6 +302,7 @@ window.DSUI = (function () {
       </div>`;
 
     foot.innerHTML = `
+      ${sum.totalSavingsPKR > 0 ? `<div class="mfc-savings-pill"><span>${I().get('check', 14)}</span><strong>You Save ${esc(Cur().formatPKR(sum.totalSavingsPKR))}</strong></div>` : ''}
       <div class="sum-line"><span>${esc(T('cart.subtotal'))}</span><span class="tabular">${esc(Cur().formatAmount(sum.subtotalDisplay))}</span></div>
       ${sum.discountDisplay > 0 ? `<div class="sum-line" style="color:var(--color-success);"><span>${esc(T('cart.discount'))}</span><span class="tabular">− ${esc(Cur().formatAmount(sum.discountDisplay))}</span></div>` : ''}
       <div class="sum-line"><span>${esc(T('cart.shipping'))} (${esc(sum.countryObj.code)})</span><span class="tabular">${sum.shippingDisplay === 0 ? 'Free' : esc(Cur().formatAmount(sum.shippingDisplay))}</span></div>

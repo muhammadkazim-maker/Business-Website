@@ -95,6 +95,7 @@ window.DSViewHooks.checkout = function () {
             : `<div class="notice warn" style="margin-bottom:18px;text-align:left;"><strong>Saved locally:</strong> Could not sync online right now (${esc(o.syncNote || 'database permissions pending')}). Please send your order on WhatsApp below so our team confirms it right away!</div>`}
           <div class="mfc-confirmed-summary">
             ${(o.items || []).map((i) => `<div class="sum-line"><span>${esc(i.name)} × ${i.qty}</span><strong class="tabular">${esc(Cur.formatAmount(i.lineDisplay || 0, o.currency))}</strong></div>`).join('')}
+            ${Number(o.totalSavingsPKR || 0) > 0 ? `<div class="mfc-savings-pill is-checkout"><span>${window.DSIcons.get('check', 14)}</span><strong>Total Savings: ${esc(Cur.formatPKR(o.totalSavingsPKR))} saved on this order!</strong></div>` : ''}
             <div class="sum-line total"><span>Total</span><span class="tabular">${esc(o.totalFormatted)}</span></div>
           </div>
           <div class="mfc-confirmed-actions">
@@ -114,12 +115,13 @@ window.DSViewHooks.checkout = function () {
     const summaryHTML = `
       <aside class="panel-box" style="height:fit-content;">
         <h3 style="font-size:1.5rem;margin-bottom:14px;">Order Summary</h3>
-        ${sum.isResellerOrder ? `<div class="mfc-reseller-banner"><strong>Verified Reseller Rates Applied</strong>${sum.resellerSavingsPKR > 0 ? `<span class="tabular">Total Savings: ${esc(Cur.formatPKR(sum.resellerSavingsPKR))}</span>` : ''}</div>` : ''}
+        ${sum.isResellerOrder ? `<div class="mfc-reseller-banner"><strong>Verified Reseller Rates Applied</strong>${sum.totalSavingsPKR > 0 ? `<span class="tabular">Total Savings: ${esc(Cur.formatPKR(sum.totalSavingsPKR))}</span>` : ''}</div>` : ''}
         ${sum.items.map((i) => `
           <div style="display:flex;justify-content:space-between;gap:10px;font-size:0.84rem;padding:8px 0;border-bottom:1px solid var(--color-line);">
             <span>${esc(i.customBox ? i.name : i.product.name)} × ${i.qty}${i.isResellerPriced ? ' <span class="mfc-order-type-pill is-reseller">RESELLER</span>' : ''}${i.restricted ? ' <strong style="color:var(--color-danger);">(Restricted)</strong>' : ''}</span>
             <strong class="tabular">${esc(Cur.formatAmount(i.lineDisplay))}</strong>
           </div>`).join('')}
+        ${sum.totalSavingsPKR > 0 ? `<div class="mfc-savings-pill is-checkout"><span>${window.DSIcons.get('check', 14)}</span><strong>Total Savings: ${esc(Cur.formatPKR(sum.totalSavingsPKR))} saved on this order!</strong></div>` : ''}
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
           <div class="sum-line"><span>Subtotal</span><span class="tabular">${esc(Cur.formatAmount(sum.subtotalDisplay))}</span></div>
           ${sum.discountDisplay > 0 ? `<div class="sum-line" style="color:var(--color-success);"><span>Discount</span><span class="tabular">− ${esc(Cur.formatAmount(sum.discountDisplay))}</span></div>` : ''}
@@ -263,6 +265,7 @@ window.DSViewHooks.checkout = function () {
       const localOrd = Store.placeOrder({
         ref: orderNumber,
         orderType: sum.isResellerOrder ? 'reseller' : 'retail',
+        totalSavingsPKR: sum.totalSavingsPKR || 0,
         customer: formData,
         items: cartItems,
         currency: Store.state.currency,
