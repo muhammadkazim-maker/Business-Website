@@ -35,15 +35,15 @@ window.DSConfig = {
 
   /* All 9 store categories */
   categories: [
-    { id: 'hijab', name: 'Hijab', icon: 'scarf', tint: '#0B4D43', desc: 'Breathable chiffon, silk-blend, jersey & everyday modest hijabs crafted for graceful drape.', image: 'assets/images/cat-hijab.svg' },
-    { id: 'books', name: 'Books', icon: 'book', tint: '#1D3530', desc: 'Enriching Islamic literature, reflections, duas, history, and family reading editions.', image: 'assets/images/cat-books.jpg' },
-    { id: 'cosmetics', name: 'Cosmetics', icon: 'sparkles', tint: '#2E2B25', desc: 'Thoughtfully curated skincare, lip tints, and everyday beauty essentials.', image: 'assets/images/cat-cosmetics.svg' },
-    { id: 'perfumes', name: 'Perfumes', icon: 'flacon', tint: '#1B2E2B', desc: 'Long-lasting Eau de Parfum, attar oils, and 2ml discovery vials with full scent pyramids.', image: 'assets/images/world-perfume.jpg' },
-    { id: 'food-items', name: 'Food Items', icon: 'leaf', tint: '#233A2E', desc: 'Raw highland honey, saffron threads, kahwa tea, olive oil, royal dates & artisan coffee.', image: 'assets/images/world-food.jpg' },
-    { id: 'dresses', name: 'Dresses', icon: 'shirt', tint: '#123832', desc: 'Elegant modest dresses, abayas, kurtas, and festive silhouettes.', image: 'assets/images/cat-dresses.svg' },
-    { id: 'tabarrukat', name: 'Tabarrukat', icon: 'crescent', tint: '#142A27', desc: 'Sacred keepsakes, tasbihs, prayer mats, khak-e-shifa accessories & majlis gifts.', image: 'assets/images/cat-tabarrukat.jpg' },
-    { id: 'bags', name: 'Bags', icon: 'handbag', tint: '#2A2722', desc: 'Structured everyday totes, crossbody purses, and refined occasion clutches.', image: 'assets/images/cat-bags.svg' },
-    { id: 'banners', name: 'Banners', icon: 'flag', tint: '#064E43', desc: 'Embroidered & printed calligraphic banners for home, majlis, Eid & commemorative spaces.', image: 'assets/images/cat-banners.svg' }
+    { id: 'hijab', name: 'Hijab', icon: 'scarf', tint: '#0B4D43', desc: 'Elegant, breathable Iranian chadors, floral namaz chadars, maghnaehs, and everyday chiffon, jersey & matte silk wraps crafted for effortless modesty, graceful drape, and all-day comfort.', image: 'assets/images/cat-hijab.svg' },
+    { id: 'books', name: 'Books', icon: 'book', tint: '#1D3530', desc: 'A thoughtfully curated library of enriching Islamic literature, timeless reflections, Arabic-Urdu-English dua collections, ethics, and inspiring family & young reader editions chosen to nurture faith and knowledge.', image: 'assets/images/cat-books.jpg' },
+    { id: 'cosmetics', name: 'Cosmetics', icon: 'sparkles', tint: '#2E2B25', desc: 'Gentle, authentic everyday personal care essentials—botanical shampoos, artisan soaps, nourishing hair oils, oral care, and spa staples crafted for clean, refreshing daily routines.', image: 'assets/images/cat-cosmetics.svg' },
+    { id: 'perfumes', name: 'Perfumes', icon: 'flacon', tint: '#1B2E2B', desc: 'Long-lasting luxury Eau de Parfum, rich traditional attar oils, smoky oud blends, and curated discovery vials crafted with layered scent pyramids that linger gracefully from morning through evening.', image: 'assets/images/world-perfume.jpg' },
+    { id: 'food-items', name: 'Food Items', icon: 'leaf', tint: '#233A2E', desc: 'Authentic Iranian gourmet delicacies and wholesome pantry favorites—pistachio dark chocolates, artisanal biscuits and toffees, pure highland honey, royal stuffed dates, crimson saffron, and rose-pistachio nougat.', image: 'assets/images/world-food.jpg' },
+    { id: 'dresses', name: 'Dresses', icon: 'shirt', tint: '#123832', desc: 'Refined modest couture, tailored abayas, flowing everyday dresses, and breathable festive silhouettes designed with graceful cuts, soft fabrics, and timeless elegance for every occasion.', image: 'assets/images/cat-dresses.svg' },
+    { id: 'tabarrukat', name: 'Tabarrukat', icon: 'crescent', tint: '#142A27', desc: 'Sacred keepsakes and meaningful spiritual gifts—authentic Karbala clay Sajdagah (Mohr-e-Namaz), fine stone tasbeehs, traditional Iranian checkered Baseej/Chafiyeh scarves, prayer mats, and majlis gift sets.', image: 'assets/images/cat-tabarrukat.jpg' },
+    { id: 'bags', name: 'Bags', icon: 'handbag', tint: '#2A2722', desc: 'Structured everyday totes, quilted crossbody purses, and refined occasion handbags crafted with durable finishes, thoughtful compartments, and timeless silhouettes that elevate any outfit.', image: 'assets/images/cat-bags.svg' },
+    { id: 'banners', name: 'Banners', icon: 'flag', tint: '#064E43', desc: 'Ceremonial deep emerald and black velvet Islamic banners adorned with intricate gold and silver calligraphy, fine embroidery, and decorative tassels for home, majlis, Eid, and commemorative spaces.', image: 'assets/images/cat-banners.svg' }
   ],
 
   currencies: {
